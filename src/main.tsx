@@ -8,6 +8,9 @@ import { registerSW } from 'virtual:pwa-register';
 import './styles/theme.css';
 import App from './App';
 import { setRegistration } from './lib/updater';
+import { applyTheme, loadTheme } from './lib/theme';
+
+applyTheme(loadTheme());
 
 // autoUpdate: a new service worker activates and reloads the page. Ask for one on load and on foreground.
 registerSW({

@@ -2,9 +2,12 @@
   --bg: #EDEBE6; --text: #1C1C1A; --muted: #5E5C57; --rule: #C9C6BE; --noise: 0.035;
   --font-latin: 'Literata', Georgia, 'Times New Roman', serif;
 }
+/* Dark: follows the system unless the user picked a theme (html[data-theme]). */
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #1E1E1C; --text: #CFCCC4; --muted: #8E8B84; --rule: #3B3A36; --noise: 0.05; }
+  :root:not([data-theme='light']) { --bg: #1E1E1C; --text: #CFCCC4; --muted: #8E8B84; --rule: #3B3A36; --noise: 0.05; color-scheme: dark; }
 }
+:root[data-theme='dark'] { --bg: #1E1E1C; --text: #CFCCC4; --muted: #8E8B84; --rule: #3B3A36; --noise: 0.05; color-scheme: dark; }
+:root[data-theme='light'] { color-scheme: light; }
 /* E-ink: no motion anywhere. */
 *, *::before, *::after {
   transition: none !important; animation: none !important; scroll-behavior: auto !important;

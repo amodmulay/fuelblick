@@ -3,6 +3,7 @@ import Chart from './components/Chart';
 import InstallToast from './components/InstallToast';
 import Setup from './components/Setup';
 import { CACHE_TTL_MS } from './lib/config';
+import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import {
   ago, address, dist, fetchHistory, fetchStations, fuelLabel, loadCache, loadPrefs, Price, priceOf, savePrefs,
   FUELS, type Fuel, type HistoryPoint, type Prefs, type Station,
@@ -113,6 +114,8 @@ function Near({ s, fuel, best }: { s: Station; fuel: Fuel; best: boolean }) {
 
 function SettingsButton({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: () => void }) {
   const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useState<Theme>(loadTheme);
+  const pickTheme = (t: Theme) => { saveTheme(t); applyTheme(t); setTheme(t); };
   return (<>
     <button className="ibtn" aria-label="Settings" aria-expanded={open} onClick={() => setOpen(true)}><Gear /></button>
     {open && (
@@ -121,6 +124,10 @@ function SettingsButton({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: 
           <div className="label">Fuel type</div>
           <div className="seg big" role="group" aria-label="Fuel type">
             {FUELS.map((f) => <button key={f.id} aria-pressed={prefs.fuel === f.id} onClick={() => onChange({ ...prefs, fuel: f.id })}>{f.label}</button>)}
+          </div>
+          <div className="label sheet-gap">Appearance</div>
+          <div className="seg big" role="group" aria-label="Appearance">
+            {THEMES.map((t) => <button key={t.id} aria-pressed={theme === t.id} onClick={() => pickTheme(t.id)}>{t.label}</button>)}
           </div>
           <div className="label sheet-gap">Location</div>
           <p className="muted">{prefs.label}</p>
