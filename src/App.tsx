@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Chart from './components/Chart';
 import InstallToast from './components/InstallToast';
 import Setup from './components/Setup';
+import ConsentBanner, { grantConsent } from './components/Consent';
+import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import {
-  ago, address, dist, fetchHistory, fetchStations, fuelLabel, loadCache, loadPrefs, Price, priceOf, savePrefs,
+  ago, address, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, loadCache, loadPrefs, Price, priceOf, savePrefs,
   FUELS, type Fuel, type HistoryPoint, type Prefs, type Station,
 } from './lib/api';
 
@@ -58,6 +60,15 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   const prices = others.map((s) => priceOf(s, prefs.fuel)).filter((v): v is number => v != null);
   const cheapest = prices.length ? Math.min(...prices) : null;
 
+  // Value unit: one price_view per fresh response for the preferred station, one list_view for the nearby list.
+  const servedAt = data?.servedAt;
+  useEffect(() => {
+    if (!servedAt) return;
+    if (pref) track('price_view', { role: 'preferred', fuel: prefs.fuel, label: stationLabel(pref) }, pref.id);
+    track('list_view', { count: others.length, fuel: prefs.fuel });
+  }, [servedAt, prefs.fuel]);
+  useEffect(() => { if (offline) track('offline_shown'); }, [offline]);
+
   return (
     <main className="screen home"><div className="measure">
       <InstallToast />
@@ -80,8 +91,10 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
 
       <Chart history={history} fuel={prefs.fuel} />
       <footer className="foot muted small">
-        <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener noreferrer">Preise: Tankerkönig (MTS-K), CC BY 4.0</a>
+        <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener noreferrer" data-track="attribution">Preise: Tankerkönig (MTS-K), CC BY 4.0</a>
+        {' · '}<a href="/privacy" data-track="privacy">Privacy</a>
       </footer>
+      <ConsentBanner />
     </div></main>
   );
 }
@@ -115,24 +128,33 @@ function Near({ s, fuel, best }: { s: Station; fuel: Fuel; best: boolean }) {
 function SettingsButton({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: () => void }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(loadTheme);
-  const pickTheme = (t: Theme) => { saveTheme(t); applyTheme(t); setTheme(t); };
+  const pickTheme = (t: Theme) => { saveTheme(t); applyTheme(t); setTheme(t); track('theme_change', { theme: t }); };
+  const [stats, setStats] = useState(() => tracker.consent() === 'yes');
+  const setUsage = (on: boolean) => { if (on) grantConsent(); else tracker.setConsent(false); setStats(on); };
   return (<>
-    <button className="ibtn" aria-label="Settings" aria-expanded={open} onClick={() => setOpen(true)}><Gear /></button>
+    <button className="ibtn" aria-label="Settings" aria-expanded={open} data-track="settings" onClick={() => setOpen(true)}><Gear /></button>
     {open && (
       <div className="sheet-bg" onClick={() => setOpen(false)}>
         <div className="sheet" role="dialog" aria-label="Settings" onClick={(e) => e.stopPropagation()}>
           <div className="label">Fuel type</div>
           <div className="seg big" role="group" aria-label="Fuel type">
-            {FUELS.map((f) => <button key={f.id} aria-pressed={prefs.fuel === f.id} onClick={() => onChange({ ...prefs, fuel: f.id })}>{f.label}</button>)}
+            {FUELS.map((f) => <button key={f.id} aria-pressed={prefs.fuel === f.id} onClick={() => { track('fuel_change', { from: prefs.fuel, to: f.id }); onChange({ ...prefs, fuel: f.id }); }}>{f.label}</button>)}
           </div>
           <div className="label sheet-gap">Appearance</div>
           <div className="seg big" role="group" aria-label="Appearance">
             {THEMES.map((t) => <button key={t.id} aria-pressed={theme === t.id} onClick={() => pickTheme(t.id)}>{t.label}</button>)}
           </div>
+          {analyticsEnabled() && (<>
+            <div className="label sheet-gap">Anonymous usage stats · <a href="/privacy">privacy</a></div>
+            <div className="seg big" role="group" aria-label="Anonymous usage stats">
+              <button aria-pressed={stats} onClick={() => setUsage(true)}>On</button>
+              <button aria-pressed={!stats} onClick={() => setUsage(false)}>Off</button>
+            </div>
+          </>)}
           <div className="label sheet-gap">Location</div>
           <p className="muted">{prefs.label}</p>
           <div className="actions">
-            <button className="btn" onClick={() => { setOpen(false); onSetup(); }}>Change location or station</button>
+            <button className="btn" data-track="change_location" onClick={() => { setOpen(false); onSetup(); }}>Change location or station</button>
             <button className="btn" onClick={() => setOpen(false)}>Close</button>
           </div>
         </div>

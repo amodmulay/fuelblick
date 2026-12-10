@@ -12,7 +12,10 @@ Vite + React + TypeScript + vite-plugin-pwa. No router, no state library. Matte 
 - `src/lib/api.tsx` — types, localStorage prefs/cache, fetch, on-device price history, Nominatim geocoding, price formatting.
 - `src/lib/config.ts` — API path and client cache TTL (60 s).
 - `src/App.tsx` — Home (hero card, nearby list, trend, settings sheet). `src/components/Setup.tsx` — 3-step onboarding.
-- `src/components/Chart.tsx` — fixed-height trend area. `scripts/gen-icons.mjs` — icons, generated at build time.
+- `src/components/Chart.tsx` — fixed-height trend area.
+- Analytics: `src/lib/analytics.ts` (consent-gated tracker), `api/track.ts` + `api/_lib/` (ingest, Supabase service role),
+  `supabase/migrations/` (applied by hand in the SQL editor), `src/pages/Admin.tsx` + `src/pages/admin/` (/admin), `src/pages/Privacy.tsx`.
+  Keep the privacy page and the ingest allowlist in sync with every new `track()` call. `npm test` runs vitest. `scripts/gen-icons.mjs` — icons, generated at build time.
 
 ## Hard rules
 - **Never expose the Tankerkönig key.** It lives only in the Vercel env var `TANKERKOENIG_API_KEY` (Sensitive). Never put it in

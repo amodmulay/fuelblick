@@ -27,3 +27,25 @@ Import the repo; `vercel.json` sets the Vite framework preset, `npm install`, `n
 The Vercel function `api/fuel.ts` proxies Tankerkönig with the key from the Vercel env var `TANKERKOENIG_API_KEY` (never shipped to the client). Rate rules are kept by Vercel's CDN cache: responses are cached 5 minutes, and the app only requests grid-snapped areas (~5 km cells) or single station ids, so all users share one upstream call per cell or station every 5 minutes. The 30-day trend is collected on each device from the prices it sees.
 
 Price data: Tankerkönig (MTS-K), CC BY 4.0, https://creativecommons.tankerkoenig.de (attribution is shown in the app footer).
+
+## Analytics and admin dashboard
+
+First-party and consent-based. No analytics SaaS. If the env vars below are missing, the app works exactly as before: no banner, no tracking, and `/api/track` discards everything.
+
+- **Client** `src/lib/analytics.ts`: `track(name, props, contentId?)`. Off until the user taps **Allow** in the banner (or turns it on in settings). Without consent no ID is created. The queue lives in memory and localStorage (cap 500) and is sent in batches of up to 50 every 10 s, by `sendBeacon` when the page is hidden, and retried when back online. Clicks on elements with `data-track="name"` are recorded as `click {target}`. Typed text is never recorded: a place search sends only its length and whether something was found.
+- **Ingest** `api/track.ts` (logic in `api/_lib/ingest.ts`): event-name allowlist, props ≤ 2 KB, ≤ 50 events per request, bot filter, a per-ID rate limit, geo from Vercel headers only (the IP is never read), a tiny UA parser, and `user_id` only when Supabase verifies the token. It writes with the service role key.
+- **Database** `supabase/migrations/`: `0001` events and admins tables with RLS and no client policies, plus `is_admin()`. `0002` admin RPCs (overview, daily, top content, geo, devices, features, hours, retention, funnel). `0003` pg_cron job that deletes raw events after 13 months.
+- **Dashboard** `/admin` (lazy-loaded) signs in with a Supabase magic link and shows "Not authorised" unless `is_admin()` is true.
+- **Privacy** `/privacy` describes exactly what is collected.
+
+### Setup
+
+1. Create a Supabase project in an EU region.
+2. In the SQL editor, run `supabase/migrations/0001_events.sql`, `0002_admin_rpcs.sql` and `0003_purge_cron.sql` in that order. For 0003, enable pg_cron first under Database → Extensions if the `create extension` line is refused.
+3. Under Authentication → URL configuration, set the Site URL to the production URL and add `https://<your-domain>/admin` to Redirect URLs.
+4. In Vercel (project `tanken`), add these env vars for Production and Preview: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (mark it Sensitive), plus `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public anon or publishable key). Then redeploy, because the `VITE_` values are baked in at build time.
+5. Open `/admin`, sign in with your email, then make yourself an admin in the SQL editor:
+   `insert into public.admins (user_id) select id from auth.users where email = '<you>';`
+6. To exclude your own phone, sign in to `/admin` once on that device too. From then on its events carry your user id, and "Include my own events" is off by default.
+
+Tests: `npm test` (tracker batching and consent, endpoint validation, dashboard helpers).

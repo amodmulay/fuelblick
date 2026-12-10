@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/literata/latin-400.css';
 import '@fontsource/literata/latin-500.css';
@@ -9,6 +9,7 @@ import './styles/theme.css';
 import App from './App';
 import { setRegistration } from './lib/updater';
 import { applyTheme, loadTheme } from './lib/theme';
+import { isStandalone, startAnalytics, track } from './lib/analytics';
 
 applyTheme(loadTheme());
 
@@ -25,4 +26,17 @@ registerSW({
   },
 });
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+// No router: two extra pages by path, both lazy-loaded so the main bundle stays small.
+const Admin = lazy(() => import('./pages/Admin'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const path = location.pathname.replace(/\/+$/, '') || '/';
+const page = path === '/admin' ? <Admin /> : path === '/privacy' ? <Privacy /> : <App />;
+
+if (path === '/') {
+  startAnalytics(); // does nothing without consent or without VITE_SUPABASE_URL
+  track('app_open', { mode: isStandalone() ? 'standalone' : 'browser' });
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode><Suspense fallback={<main className="screen"><p className="muted">Loading…</p></main>}>{page}</Suspense></StrictMode>,
+);
