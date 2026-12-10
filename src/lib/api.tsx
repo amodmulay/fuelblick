@@ -93,4 +93,5 @@ export function ago(iso: string): string {
   return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
 }
 export const address = (s: Station) => `${s.street} ${s.house_number}, ${s.post_code} ${s.place}`.replace(/\s+/g, ' ').trim();
+export const stationLabel = (s: Station) => `${s.brand || s.name}, ${s.place}`.slice(0, 80);
 export const dist = (km: number) => `${km.toFixed(1).replace('.', ',')} km`;

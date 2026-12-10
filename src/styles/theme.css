@@ -85,3 +85,11 @@ h1, h2 { font-weight: 500; margin: 0; }
 .install-inner { max-width: 40rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .install-toast p { margin: 0; flex: 1 1 14rem; font-size: 0.92rem; line-height: 1.45; }
 .install-actions { display: flex; gap: 0.5rem; }
+
+/* Consent banner + privacy page */
+.consent { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--bg); border-top: 1px solid var(--text); padding: 0.8rem calc(1.25rem + env(safe-area-inset-right)) calc(0.8rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left)); }
+.consent-inner { max-width: 34em; margin: 0 auto; }
+.consent p { margin: 0 0 0.6rem; font-size: 0.92rem; }
+.consent .actions { margin: 0; }
+.prose h2 { font-size: 1.1rem; margin: 1.4rem 0 0.5rem; }
+.prose p, .prose li { line-height: 1.55; }

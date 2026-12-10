@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { FUELS, Price, address, dist, fetchStations, geocode, priceOf, type Fuel, type Prefs, type Station } from '../lib/api';
+import { useEffect, useState } from 'react';
+import { track } from '../lib/analytics';
+import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, priceOf, type Fuel, type Prefs, type Station } from '../lib/api';
 
 type Loc = { lat: number; lng: number; label: string };
 
@@ -13,12 +14,13 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
   const [err, setErr] = useState('');
   const [stations, setStations] = useState<Station[] | null>(null);
 
+  useEffect(() => { track('setup_start', { edit: !!initial }); }, [initial]);
   const fail = (m: string) => { setErr(m); setBusy(false); };
   const useGps = () => {
     if (!navigator.geolocation) return fail('Location is not available on this device.');
     setBusy(true); setErr('');
     navigator.geolocation.getCurrentPosition(
-      (p) => { setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'My location' }); setBusy(false); setStep(2); },
+      (p) => { track('setup_location', { method: 'gps', ok: true }); setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'My location' }); setBusy(false); setStep(2); },
       () => fail('Could not get your location. Type a postcode or city instead.'),
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
     );
@@ -28,12 +30,15 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
     setBusy(true); setErr('');
     try {
       const r = await geocode(q.trim());
+      // Never the text itself: only its length and whether anything was found.
+      track('setup_location', { method: 'search', q_len: q.trim().length, results: r ? 1 : 0 });
       if (!r) return fail('Nothing found. Try a postcode or city in Germany.');
       setLoc(r); setBusy(false); setStep(2);
     } catch { fail('Search failed. Check your connection.'); }
   };
   const toStations = async () => {
     if (!loc) return;
+    track('setup_fuel', { fuel });
     setStep(3); setStations(null); setErr('');
     try { setStations((await fetchStations({ ...loc, stationId: '' })).data.stations); }
     catch { setErr('Could not load stations. Check your connection.'); }
@@ -69,7 +74,12 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
         {!stations && !err && <p className="muted">Loading…</p>}
         <ul className="list">
           {stations?.map((s) => (
-            <li key={s.id}><button className="srow" onClick={() => loc && onDone({ ...loc, fuel, stationId: s.id })}>
+            <li key={s.id}><button className="srow" onClick={() => {
+              if (!loc) return;
+              track('setup_station', { fuel, label: stationLabel(s) }, s.id);
+              track('setup_done', { edit: !!initial });
+              onDone({ ...loc, fuel, stationId: s.id });
+            }}>
               <span className="srow-main"><b>{s.brand || s.name}</b><span className="muted small">{s.brand && s.name !== s.brand ? s.name + ' · ' : ''}{address(s)}</span></span>
               <span className="srow-side"><Price v={priceOf(s, fuel)} /><span className="muted small">{dist(s.dist)}</span></span>
             </button></li>
