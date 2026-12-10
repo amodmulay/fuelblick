@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { FUELS, Price, address, dist, fetchStations, geocode, priceOf, type Fuel, type Prefs, type Station } from '../lib/api';
+
+type Loc = { lat: number; lng: number; label: string };
+
+/** Onboarding and settings: location -> fuel -> preferred station. */
+export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | null; onDone: (p: Prefs) => void; onCancel?: () => void }) {
+  const [step, setStep] = useState(1);
+  const [loc, setLoc] = useState<Loc | null>(initial);
+  const [fuel, setFuel] = useState<Fuel>(initial?.fuel ?? 'e10');
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [stations, setStations] = useState<Station[] | null>(null);
+
+  const fail = (m: string) => { setErr(m); setBusy(false); };
+  const useGps = () => {
+    if (!navigator.geolocation) return fail('Location is not available on this device.');
+    setBusy(true); setErr('');
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'My location' }); setBusy(false); setStep(2); },
+      () => fail('Could not get your location. Type a postcode or city instead.'),
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
+    );
+  };
+  const search = async () => {
+    if (!q.trim()) return;
+    setBusy(true); setErr('');
+    try {
+      const r = await geocode(q.trim());
+      if (!r) return fail('Nothing found. Try a postcode or city in Germany.');
+      setLoc(r); setBusy(false); setStep(2);
+    } catch { fail('Search failed. Check your connection.'); }
+  };
+  const toStations = async () => {
+    if (!loc) return;
+    setStep(3); setStations(null); setErr('');
+    try { setStations((await fetchStations({ ...loc, stationId: '' })).data.stations); }
+    catch { setErr('Could not load stations. Check your connection.'); }
+  };
+
+  return (
+    <main className="screen"><div className="measure">
+      <h1 className="brand">Tanken</h1>
+      <div className="label">Step {step} of 3{onCancel && <> · <button className="linkbtn" onClick={onCancel}>cancel</button></>}</div>
+
+      {step === 1 && (<>
+        <h2 className="sec">Where are you?</h2>
+        <button className="btn solid" disabled={busy} onClick={useGps}>Use my location</button>
+        <p className="muted small">or</p>
+        <form onSubmit={(e) => { e.preventDefault(); void search(); }} className="row-form">
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Postcode or city" aria-label="Postcode or city" autoComplete="postal-code" />
+          <button className="btn" type="submit" disabled={busy}>Search</button>
+        </form>
+        {initial && loc && <p className="muted small">Current: {loc.label} · <button className="linkbtn" onClick={() => setStep(2)}>keep</button></p>}
+      </>)}
+
+      {step === 2 && (<>
+        <h2 className="sec">Which fuel?</h2>
+        <p className="muted small">{loc?.label}</p>
+        <div className="seg big" role="group" aria-label="Fuel type">
+          {FUELS.map((f) => <button key={f.id} aria-pressed={fuel === f.id} onClick={() => setFuel(f.id)}>{f.label}</button>)}
+        </div>
+        <div className="actions"><button className="btn" onClick={() => setStep(1)}>Back</button><button className="btn solid" onClick={() => void toStations()}>Next</button></div>
+      </>)}
+
+      {step === 3 && (<>
+        <h2 className="sec">Pick your preferred station</h2>
+        {!stations && !err && <p className="muted">Loading…</p>}
+        <ul className="list">
+          {stations?.map((s) => (
+            <li key={s.id}><button className="srow" onClick={() => loc && onDone({ ...loc, fuel, stationId: s.id })}>
+              <span className="srow-main"><b>{s.brand || s.name}</b><span className="muted small">{s.brand && s.name !== s.brand ? s.name + ' · ' : ''}{address(s)}</span></span>
+              <span className="srow-side"><Price v={priceOf(s, fuel)} /><span className="muted small">{dist(s.dist)}</span></span>
+            </button></li>
+          ))}
+        </ul>
+        <div className="actions"><button className="btn" onClick={() => setStep(2)}>Back</button></div>
+      </>)}
+      {err && <p className="notice static err">{err}</p>}
+    </div></main>
+  );
+}

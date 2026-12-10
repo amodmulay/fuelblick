@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Chart from './components/Chart';
+import InstallToast from './components/InstallToast';
+import Setup from './components/Setup';
+import { CACHE_TTL_MS } from './lib/config';
+import {
+  ago, address, dist, fetchHistory, fetchStations, fuelLabel, loadCache, loadPrefs, Price, priceOf, savePrefs,
+  FUELS, type Fuel, type HistoryPoint, type Prefs, type Station,
+} from './lib/api';
+
+const Gear = () => (
+  <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+  </svg>
+);
+
+export default function App() {
+  const [prefs, setPrefs] = useState<Prefs | null>(loadPrefs);
+  const [editing, setEditing] = useState(false);
+  if (!prefs || editing) {
+    return <Setup initial={prefs} onCancel={prefs ? () => setEditing(false) : undefined}
+      onDone={(p) => { savePrefs(p); setPrefs(p); setEditing(false); }} />;
+  }
+  return <Home prefs={prefs} onChange={(p) => { savePrefs(p); setPrefs(p); }} onSetup={() => setEditing(true)} />;
+}
+
+function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: () => void }) {
+  const [cache, setCache] = useState(() => loadCache(prefs));
+  const [offline, setOffline] = useState(false);
+  const [history, setHistory] = useState<HistoryPoint[] | null>(null);
+  const [, tick] = useState(0);
+  const cacheRef = useRef(cache);
+  cacheRef.current = cache;
+
+  const refresh = useCallback(async () => {
+    const c = cacheRef.current;
+    if (c && Date.now() - c.at < CACHE_TTL_MS) return;
+    try { setCache(await fetchStations(prefs)); setOffline(false); } catch { setOffline(true); }
+  }, [prefs]);
+
+  useEffect(() => {
+    void refresh();
+    const onVis = () => { if (document.visibilityState === 'visible') { tick((n) => n + 1); void refresh(); } };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [refresh]);
+
+  // history: once per session per station
+  useEffect(() => {
+    setHistory(null);
+    fetchHistory(prefs.stationId).then(setHistory).catch(() => setHistory([]));
+  }, [prefs.stationId]);
+
+  const data = cache?.data;
+  const pref = data?.preferred ?? null;
+  const others = (data?.stations ?? []).filter((s) => s.id !== prefs.stationId);
+  const prices = others.map((s) => priceOf(s, prefs.fuel)).filter((v): v is number => v != null);
+  const cheapest = prices.length ? Math.min(...prices) : null;
+
+  return (
+    <main className="screen home"><div className="measure">
+      <InstallToast />
+      <div className="brand-row">
+        <h1 className="brand">Tanken</h1>
+        <SettingsButton prefs={prefs} onChange={onChange} onSetup={onSetup} />
+      </div>
+      {offline && <p className="notice static">Offline — showing saved prices</p>}
+      {!data && !offline && <p className="muted">Loading prices…</p>}
+      {!data && offline && <p className="muted">No saved prices yet.</p>}
+
+      {data && (pref ? <Hero s={pref} fuel={prefs.fuel} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
+
+      {data && (<>
+        <div className="label">Nearby · {prefs.label}</div>
+        <ul className="list">
+          {others.map((s) => <Near key={s.id} s={s} fuel={prefs.fuel} best={cheapest != null && priceOf(s, prefs.fuel) === cheapest} />)}
+        </ul>
+      </>)}
+
+      <Chart history={history} fuel={prefs.fuel} />
+      <footer className="foot muted small">
+        <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener noreferrer">Preise: Tankerkönig (MTS-K), CC BY 4.0</a>
+      </footer>
+    </div></main>
+  );
+}
+
+function Hero({ s, fuel }: { s: Station; fuel: Fuel }) {
+  return (
+    <section className="hero">
+      <div className="label">{fuelLabel(fuel)}</div>
+      <div className="hero-price"><Price v={priceOf(s, fuel)} /><span className="hero-eur">€</span></div>
+      <h2 className="hero-name">{s.brand || s.name}</h2>
+      {s.brand && s.name !== s.brand && <div className="muted">{s.name}</div>}
+      <div className="muted small">{address(s)}</div>
+      <div className="small hero-meta">
+        <span className="tag">{s.is_open ? 'Open' : 'Closed'}</span>
+        <span className="muted">updated {ago(s.price_at)} · {dist(s.dist)}</span>
+      </div>
+    </section>
+  );
+}
+
+function Near({ s, fuel, best }: { s: Station; fuel: Fuel; best: boolean }) {
+  return (
+    <li className={'near' + (best ? ' best' : '')}>
+      <span className="srow-main"><b>{s.brand || s.name}</b>
+        <span className="muted small">{address(s)}{!s.is_open && ' · closed'}</span></span>
+      <span className="srow-side"><Price v={priceOf(s, fuel)} /><span className="muted small">{dist(s.dist)}</span></span>
+    </li>
+  );
+}
+
+function SettingsButton({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (<>
+    <button className="ibtn" aria-label="Settings" aria-expanded={open} onClick={() => setOpen(true)}><Gear /></button>
+    {open && (
+      <div className="sheet-bg" onClick={() => setOpen(false)}>
+        <div className="sheet" role="dialog" aria-label="Settings" onClick={(e) => e.stopPropagation()}>
+          <div className="label">Fuel type</div>
+          <div className="seg big" role="group" aria-label="Fuel type">
+            {FUELS.map((f) => <button key={f.id} aria-pressed={prefs.fuel === f.id} onClick={() => onChange({ ...prefs, fuel: f.id })}>{f.label}</button>)}
+          </div>
+          <div className="label sheet-gap">Location</div>
+          <p className="muted">{prefs.label}</p>
+          <div className="actions">
+            <button className="btn" onClick={() => { setOpen(false); onSetup(); }}>Change location or station</button>
+            <button className="btn" onClick={() => setOpen(false)}>Close</button>
+          </div>
+        </div>
+      </div>
+    )}
+  </>);
+}
