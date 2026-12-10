@@ -49,7 +49,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   useEffect(() => {
     setHistory(null);
     fetchHistory(prefs.stationId).then(setHistory).catch(() => setHistory([]));
-  }, [prefs.stationId]);
+  }, [prefs.stationId, cache]);
 
   const data = cache?.data;
   const pref = data?.preferred ?? null;

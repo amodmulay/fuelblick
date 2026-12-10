@@ -35,16 +35,40 @@ async function getJson<T>(qs: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-/** Fetch stations for a location; stores the result in the cache when a preferred station is part of the key. */
+const CELL = 0.05;
+const snap = (v: number) => (Math.round(v / CELL) * CELL).toFixed(2);
+function km(aLat: number, aLng: number, bLat: number, bLng: number) {
+  const r = Math.PI / 180, x = (bLng - aLng) * r * Math.cos(((aLat + bLat) / 2) * r), y = (bLat - aLat) * r;
+  return Math.sqrt(x * x + y * y) * 6371;
+}
+
+/** Area list (grid-snapped so the server CDN cache is shared) + preferred station detail, both cached 5 min server-side. */
 export async function fetchStations(p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>): Promise<Cache> {
-  const qs = new URLSearchParams({ lat: String(p.lat), lng: String(p.lng) });
-  if (p.stationId) qs.set('pref', p.stationId);
-  const c: Cache = { key: keyOf(p), at: Date.now(), data: await getJson<FuelResponse>(qs.toString()) };
+  const [area, pref] = await Promise.all([
+    getJson<{ stations: Station[]; servedAt: string }>(`lat=${snap(p.lat)}&lng=${snap(p.lng)}`),
+    p.stationId ? getJson<{ station: Station }>(`id=${encodeURIComponent(p.stationId)}`).catch(() => null) : null,
+  ]);
+  const withDist = (s: Station) => ({ ...s, dist: km(p.lat, p.lng, s.lat, s.lng) });
+  const stations = area.stations.map(withDist).filter((s) => s.dist <= 6).sort((a, b) => a.dist - b.dist);
+  const preferred = pref ? withDist(pref.station) : stations.find((s) => s.id === p.stationId) ?? null;
+  if (preferred) recordHistory(preferred);
+  const c: Cache = { key: keyOf(p), at: Date.now(), data: { preferred, stations, servedAt: area.servedAt } };
   localStorage.setItem(CACHE, JSON.stringify(c));
   return c;
 }
-export const fetchHistory = (id: string) =>
-  getJson<{ history: HistoryPoint[] }>(`history=${encodeURIComponent(id)}`).then((r) => r.history);
+
+// Trend data is collected on the device: one point each time the preferred station's price changes.
+const HIST = 'tanken-history';
+function recordHistory(s: Station) {
+  const all = read<Record<string, HistoryPoint[]>>(HIST) ?? {};
+  const h = all[s.id] ?? [];
+  const last = h[h.length - 1];
+  if (last && last.e5 === s.e5 && last.e10 === s.e10 && last.diesel === s.diesel) return;
+  h.push({ ts: new Date().toISOString(), e5: s.e5, e10: s.e10, diesel: s.diesel });
+  all[s.id] = h.slice(-500);
+  localStorage.setItem(HIST, JSON.stringify(all));
+}
+export const fetchHistory = async (id: string) => (read<Record<string, HistoryPoint[]>>(HIST) ?? {})[id] ?? [];
 
 export async function geocode(q: string): Promise<{ lat: number; lng: number; label: string } | null> {
   const r = await fetch(`${NOMINATIM_URL}?format=json&limit=1&countrycodes=de&q=${encodeURIComponent(q)}`);

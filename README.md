@@ -24,6 +24,6 @@ Import the repo; `vercel.json` sets the Vite framework preset, `npm ci`, `npm ru
 
 ## Backend
 
-The Supabase Edge Function `fuel` (in `supabase/`) proxies Tankerkönig. Rate limiting lives in that function. The Tankerkönig key is a Supabase secret, `TANKERKOENIG_API_KEY`; it is never shipped to the client.
+The Vercel function `api/fuel.ts` proxies Tankerkönig with the key from the Vercel env var `TANKERKOENIG_API_KEY` (never shipped to the client). Rate rules are kept by Vercel's CDN cache: responses are cached 5 minutes, and the app only requests grid-snapped areas (~5 km cells) or single station ids, so all users share one upstream call per cell or station every 5 minutes. The 30-day trend is collected on each device from the prices it sees.
 
 Price data: Tankerkönig (MTS-K), CC BY 4.0, https://creativecommons.tankerkoenig.de (attribution is shown in the app footer).
