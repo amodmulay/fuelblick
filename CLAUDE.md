@@ -1,0 +1,36 @@
+# Tanken (repo: fuelblick)
+
+Installable, offline-capable PWA showing German fuel prices: the user's preferred station on top, nearby stations below,
+and a trend chart area at the bottom. Same stack, look and concept as the Pāṭha PWA (github.com/amodmulay/patha).
+
+## Stack
+Vite + React + TypeScript + vite-plugin-pwa. No router, no state library. Matte e-ink look, no animations (src/styles/theme.css).
+
+## Layout
+- `api/fuel.ts` — Vercel function, the only place that talks to Tankerkönig. `?lat=&lng=` (must be snapped to 0.05°) → stations
+  in 7 km; `?id=<uuid>` → one station. Responses carry `CDN-Cache-Control: s-maxage=300`.
+- `src/lib/api.tsx` — types, localStorage prefs/cache, fetch, on-device price history, Nominatim geocoding, price formatting.
+- `src/lib/config.ts` — API path and client cache TTL (60 s).
+- `src/App.tsx` — Home (hero card, nearby list, trend, settings sheet). `src/components/Setup.tsx` — 3-step onboarding.
+- `src/components/Chart.tsx` — fixed-height trend area. `scripts/gen-icons.mjs` — icons, generated at build time.
+
+## Hard rules
+- **Never expose the Tankerkönig key.** It lives only in the Vercel env var `TANKERKOENIG_API_KEY` (Sensitive). Never put it in
+  code, `VITE_*` vars, the client bundle, logs, commits or chat. `.env*` files are git-ignored and denied to Claude.
+- **Respect Tankerkönig rate rules regardless of user count.** The client must only call our `/api/fuel`, never Tankerkönig directly.
+  Keep area requests grid-snapped and the 5-minute CDN cache, so upstream sees at most one call per cell or station per 5 min.
+  Don't add per-user polling; client refetches only when its cache is older than 60 s.
+- Show the attribution "Preise: Tankerkönig (MTS-K), CC BY 4.0" (licence requirement).
+- Service worker precaches the app shell only; never runtime-cache `/api`.
+
+## Commands
+`npm install`, `npm run dev` (proxies /api to production), `npx vercel dev` (local API, needs .env.local), `npm run build`.
+
+## Deploy
+Vercel project `tanken` is linked to this repo; pushing to `main` deploys production, other branches get preview URLs.
+
+## Working style (owner preference)
+Be token-lean and pragmatic: no unnecessary checks or tests; run `npm run build` once to verify a change.
+
+## Roadmap
+See docs/PLAN.md.

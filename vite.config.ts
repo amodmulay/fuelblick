@@ -28,7 +28,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webmanifest}'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
+  // `npm run dev` has no serverless runtime, so /api goes to production (CDN-cached, key stays on Vercel).
+  // Use `npx vercel dev` instead to run api/fuel.ts locally (needs TANKERKOENIG_API_KEY in .env.local).
+  server: { proxy: { '/api': { target: 'https://tanken-amods-projects-0e3476d8.vercel.app', changeOrigin: true } } },
 });

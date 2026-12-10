@@ -13,7 +13,7 @@ npm run icons      # regenerate public/icons (sharp)
 
 ## Deploy (Vercel)
 
-Import the repo; `vercel.json` sets the Vite framework preset, `npm ci`, `npm run build` and output `dist`. No environment variables are needed on the frontend.
+Import the repo; `vercel.json` sets the Vite framework preset, `npm install`, `npm run build` and output `dist`. No environment variables are needed on the frontend.
 
 ## Behaviour notes
 
