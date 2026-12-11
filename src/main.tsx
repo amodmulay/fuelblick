@@ -13,7 +13,8 @@ import { isStandalone, startAnalytics, track } from './lib/analytics';
 
 applyTheme(loadTheme());
 
-// autoUpdate: a new service worker activates and reloads the page. Ask for one on load and on foreground.
+// autoUpdate: a new service worker activates and reloads the page. Ask for one on every open (load and
+// return to foreground) and once an hour while the app stays open.
 registerSW({
   immediate: true,
   onRegisteredSW(_url, reg) {
@@ -23,6 +24,7 @@ registerSW({
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void reg.update().catch(() => {});
     });
+    setInterval(() => { if (navigator.onLine) void reg.update().catch(() => {}); }, 60 * 60 * 1000);
   },
 });
 

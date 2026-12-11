@@ -51,12 +51,18 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
     } catch { /* no permissions API: keep the saved place */ }
   }, []);
 
-  const refresh = useCallback(async () => {
+  const [loading, setLoading] = useState(false);
+  // force (manual refresh) skips the 60 s on-device cache; the server's 5-minute shared cache still applies,
+  // so tapping it can never cause extra Tankerkönig calls.
+  const refresh = useCallback(async (force = false) => {
     const q = { lat: base.lat, lng: base.lng, stationId: prefs.stationId };
     const c = cacheRef.current;
-    if (c && c.key === keyOf(q) && Date.now() - c.at < CACHE_TTL_MS) return;
-    try { setCache(await fetchStations(q)); setOffline(false); } catch { setOffline(true); }
+    if (!force && c && c.key === keyOf(q) && Date.now() - c.at < CACHE_TTL_MS) return;
+    setLoading(true);
+    try { setCache(await fetchStations(q)); setOffline(false); } catch { setOffline(true); } finally { setLoading(false); }
   }, [base.lat, base.lng, prefs.stationId]);
+  // Keep "x min ago" current while the app stays open.
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 60_000); return () => clearInterval(t); }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
@@ -94,6 +100,12 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
         <h1 className="brand">Tanken</h1>
         <SettingsButton prefs={prefs} onChange={onChange} onSetup={onSetup} />
       </div>
+      {cache && (
+        <p className="muted small updated-row">
+          Prices updated {new Date(cache.data.servedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} ({ago(cache.data.servedAt)})
+          {' · '}<button className="linkbtn" disabled={loading} onClick={() => { track('manual_refresh'); void refresh(true); }}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+        </p>
+      )}
       {offline && <p className="notice static">Offline — showing saved prices</p>}
       {!data && !offline && <p className="muted">Loading prices…</p>}
       {!data && offline && <p className="muted">No saved prices yet.</p>}
