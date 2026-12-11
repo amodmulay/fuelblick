@@ -93,7 +93,8 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
 
       <Chart history={history} fuel={prefs.fuel} />
       <footer className="foot muted small">
-        <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener noreferrer" data-track="attribution">Preise: Tankerkönig (MTS-K), CC BY 4.0</a>
+        <a href="/about" data-track="about">About</a>
+        {' · '}<a href="/impressum" data-track="impressum">Impressum</a>
         {' · '}<a href="/privacy" data-track="privacy">Privacy</a>
       </footer>
     </div></main>

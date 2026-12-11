@@ -88,5 +88,8 @@ h1, h2 { font-weight: 500; margin: 0; }
 
 /* Consent banner + privacy page */
 .prose h2 { font-size: 1.1rem; margin: 1.4rem 0 0.5rem; }
+.choice { border: 1px solid var(--rule); padding: 0.8rem 1rem; margin: 0.9rem 0; }
+.choice h3 { font-size: 1rem; font-weight: 500; margin: 0 0 0.2rem; }
+.choice p { margin: 0 0 0.7rem; }
 .prose h3 { font-size: 1rem; font-weight: 500; margin: 1.1rem 0 0.4rem; }
 .prose p, .prose li { line-height: 1.55; }

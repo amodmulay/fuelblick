@@ -1,0 +1,22 @@
+/** About and data sources. Holds the licence attributions (Tankerkönig CC BY 4.0, OpenStreetMap ODbL). */
+export default function About() {
+  return (
+    <main className="screen"><div className="measure prose">
+      <h1 className="brand">About Tanken</h1>
+      <p><a href="/">← Back to Tanken</a></p>
+      <p>Tanken shows current fuel prices for your preferred station and the stations around it, with a price trend
+        recorded on your device. It is free to use.</p>
+
+      <h2>Data sources and licences</h2>
+      <p>Preise: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener noreferrer">Tankerkönig</a> (MTS-K),{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+        The data comes from the Markttransparenzstelle für Kraftstoffe of the Bundeskartellamt. Tanken only reformats it
+        (rounding, sorting, distance) and does not change prices. All prices without guarantee; the price at the pump applies.</p>
+      <p>Place search: <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener noreferrer">Nominatim</a>,
+        data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, ODbL.</p>
+      <p>Font: Literata, SIL Open Font License, served from this site.</p>
+
+      <p className="muted small"><a href="/impressum">Impressum</a> · <a href="/privacy">Privacy / Datenschutz</a></p>
+    </div></main>
+  );
+}

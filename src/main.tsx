@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense } from 'react';
+import { lazy, StrictMode, Suspense, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/literata/latin-400.css';
 import '@fontsource/literata/latin-500.css';
@@ -26,11 +26,16 @@ registerSW({
   },
 });
 
-// No router: two extra pages by path, both lazy-loaded so the main bundle stays small.
+// No router: extra pages by path, all lazy-loaded so the main bundle stays small.
 const Admin = lazy(() => import('./pages/Admin'));
 const Privacy = lazy(() => import('./pages/Privacy'));
+const Impressum = lazy(() => import('./pages/Impressum'));
+const About = lazy(() => import('./pages/About'));
 const path = location.pathname.replace(/\/+$/, '') || '/';
-const page = path === '/admin' ? <Admin /> : path === '/privacy' ? <Privacy /> : <App />;
+const PAGES: Record<string, () => ReactElement> = {
+  '/admin': () => <Admin />, '/privacy': () => <Privacy />, '/impressum': () => <Impressum />, '/about': () => <About />,
+};
+const page = PAGES[path]?.() ?? <App />;
 
 if (path === '/') {
   startAnalytics(); // does nothing without consent or without VITE_SUPABASE_URL

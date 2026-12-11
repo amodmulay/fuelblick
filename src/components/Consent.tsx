@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { analyticsEnabled, isStandalone, track, tracker } from '../lib/analytics';
 
 /** Saves the chosen level and counts the open that brought the user here. */
@@ -13,27 +12,38 @@ export function needsConsent() {
   return analyticsEnabled() && tracker.consent() === null;
 }
 
-/** Full screen, shown once before the app can be used. There is no "off": the free service depends on these stats. */
+/**
+ * Privacy dialog, shown once before the app can be used. Two equal choices, nothing preselected (valid consent needs an
+ * active choice). Maximum = consent (Art. 6 (1) (a) GDPR, § 25 (1) TDDDG); Minimum = anonymous counts on legitimate interest.
+ */
 export default function ConsentGate({ onDone }: { onDone: () => void }) {
-  const [level, setLevel] = useState<'full' | 'min'>('full');
+  const pick = (l: 'full' | 'min') => { chooseLevel(l); onDone(); };
   return (
     <main className="screen"><div className="measure">
       <h1 className="brand">Tanken</h1>
-      <h2 className="sec">Anonymous usage stats</h2>
-      <p>Tanken is free. It relies on anonymous usage statistics to improve the app, build new features and fund itself
-        through advertising. Without them this service cannot be kept free, so please choose one of the two levels.</p>
-      <div className="seg big" role="radiogroup" aria-label="Usage stats level">
-        <button role="radio" aria-checked={level === 'full'} aria-pressed={level === 'full'} onClick={() => setLevel('full')}>Maximum</button>
-        <button role="radio" aria-checked={level === 'min'} aria-pressed={level === 'min'} onClick={() => setLevel('min')}>Minimum</button>
-      </div>
-      {level === 'full'
-        ? <p className="muted small">Helps us most. A random ID (not linked to you) lets us count returning users and how the app is used:
-            screens, setup steps, fuel type, stations viewed, settings changed. Plus country, region and city as estimated by our host,
-            and device type, system and browser.</p>
-        : <p className="muted small">The bare minimum. Nothing is stored on your device and no ID is created. We only count app opens
-            and which station prices are shown, with country, region and city as estimated by our host, and device type, system and browser.</p>}
-      <p className="muted small">Never: your IP address, your coordinates, or anything you type. Change it any time in settings. <a href="/privacy">Privacy</a></p>
-      <div className="actions"><button className="btn solid" onClick={() => { chooseLevel(level); onDone(); }}>Continue</button></div>
+      <section role="dialog" aria-modal="true" aria-labelledby="consent-h">
+        <h2 className="sec" id="consent-h">Privacy and usage stats</h2>
+        <p>Tanken is free. It relies on anonymous usage statistics to improve the app, build new features and fund itself through
+          advertising. Without them this service cannot be kept free, so please choose a level.</p>
+
+        <div className="choice">
+          <h3>Maximum</h3>
+          <p className="muted small">With your consent, a random ID (not linked to your name) is stored on this device so we can count
+            returning users and see how the app is used: screens, setup steps, fuel type, stations viewed, settings changed.</p>
+          <button className="btn solid" onClick={() => pick('full')}>Allow maximum</button>
+        </div>
+        <div className="choice">
+          <h3>Minimum</h3>
+          <p className="muted small">Nothing is stored on this device and no ID is created. We only count app opens and which station
+            prices are shown.</p>
+          <button className="btn solid" onClick={() => pick('min')}>Use minimum</button>
+        </div>
+
+        <p className="muted small">Both levels: country, region and city as estimated by our host, plus device type, system and browser.
+          Never your IP address, coordinates or anything you type. Data is stored in the EU and deleted after 13 months; advertisers only
+          see totals. You can switch levels or withdraw consent any time in settings.</p>
+        <p className="small"><a href="/privacy">Privacy policy</a> · <a href="/impressum">Impressum</a></p>
+      </section>
     </div></main>
   );
 }

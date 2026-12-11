@@ -26,7 +26,7 @@ Import the repo; `vercel.json` sets the Vite framework preset, `npm install`, `n
 
 The Vercel function `api/fuel.ts` proxies Tankerkönig with the key from the Vercel env var `TANKERKOENIG_API_KEY` (never shipped to the client). Rate rules are kept by Vercel's CDN cache: responses are cached 5 minutes, and the app only requests grid-snapped areas (~5 km cells) or single station ids, so all users share one upstream call per cell or station every 5 minutes. The 30-day trend is collected on each device from the prices it sees.
 
-Price data: Tankerkönig (MTS-K), CC BY 4.0, https://creativecommons.tankerkoenig.de (attribution is shown in the app footer).
+Price data: Tankerkönig (MTS-K), CC BY 4.0, https://creativecommons.tankerkoenig.de (attribution is on the About page, linked from the app footer).
 
 ## Analytics and admin dashboard
 

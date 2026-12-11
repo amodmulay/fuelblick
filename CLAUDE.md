@@ -23,7 +23,8 @@ Vite + React + TypeScript + vite-plugin-pwa. No router, no state library. Matte 
 - **Respect Tankerkönig rate rules regardless of user count.** The client must only call our `/api/fuel`, never Tankerkönig directly.
   Keep area requests grid-snapped and the 5-minute CDN cache, so upstream sees at most one call per cell or station per 5 min.
   Don't add per-user polling; client refetches only when its cache is older than 60 s.
-- Show the attribution "Preise: Tankerkönig (MTS-K), CC BY 4.0" (licence requirement).
+- Show the attribution "Preise: Tankerkönig (MTS-K), CC BY 4.0" (licence requirement). It lives on /about (src/pages/About.tsx),
+  linked from the home footer next to Impressum and Privacy; keep that link. Operator details: src/lib/legal.ts.
 - Service worker precaches the app shell only; never runtime-cache `/api`.
 
 ## Commands

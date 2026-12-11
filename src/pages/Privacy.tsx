@@ -1,35 +1,71 @@
-// Must match what src/lib/analytics.ts, api/track.ts and api/_lib/ingest.ts actually collect.
+import { LEGAL_UPDATED, OPERATOR } from '../lib/legal';
+
+// Privacy policy (Art. 13 GDPR, § 25 TDDDG). Must match what src/lib/analytics.ts, src/lib/api.tsx,
+// api/track.ts and api/_lib/ingest.ts actually collect.
 export default function Privacy() {
+  const o = OPERATOR;
   return (
     <main className="screen"><div className="measure prose">
-      <h1 className="brand">Privacy</h1>
+      <h1 className="brand">Privacy / Datenschutz</h1>
       <p><a href="/">← Back to Tanken</a></p>
 
-      <h2>What stays on your device</h2>
-      <p>Tanken stores your settings (location, fuel type, preferred station, theme, stats level), the last prices and your price history only on your device. Prices are fetched through our server from Tankerkönig. Your location is rounded to a grid of about 5 km before it leaves your device. If you search for a place, the search text goes to OpenStreetMap Nominatim.</p>
+      <h2>1. Controller</h2>
+      <p>{o.name}, {o.street}, {o.city}, {o.country}. E-mail: <a href={`mailto:${o.email}`}>{o.email}</a>. See also the <a href="/impressum">Impressum</a>.</p>
 
-      <h2>Usage statistics</h2>
-      <p>Tanken is free. It relies on anonymous usage statistics to improve the app, build new features and fund itself through advertising (we show advertisers only aggregated numbers). Before first use you choose one of two levels. You can change it any time in settings.</p>
+      <h2>2. What stays on your device</h2>
+      <p>Your settings (location, fuel type, preferred station, theme, stats level), the last prices and your price history are stored
+        only in your browser's local storage. This is necessary to provide the app you asked for (§ 25 (2) no. 2 TDDDG). You can delete it
+        by clearing the site data in your browser.</p>
 
+      <h2>3. Loading the app and prices</h2>
+      <p>The app is hosted by Vercel Inc. (USA). When you open it, Vercel processes your IP address and technical request data to deliver
+        the site and protect it from abuse, and keeps them in short-lived server logs. Prices are fetched through our own server from
+        Tankerkönig; your location is first rounded to a grid of about 5 km and your IP address is not passed on.
+        Legal basis: Art. 6 (1) (b) and (f) GDPR (providing the service, secure operation).</p>
+
+      <h2>4. Place search</h2>
+      <p>Only if you search for a postcode or city, your browser sends the search text and your IP address directly to Nominatim, run by the
+        OpenStreetMap Foundation (United Kingdom; adequacy decision of the EU). Using GPS instead sends nothing to them.
+        Legal basis: Art. 6 (1) (b) GDPR. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">OSMF privacy policy</a>.</p>
+
+      <h2>5. Usage statistics</h2>
+      <p>Tanken is free. It relies on anonymous usage statistics to improve the app, build new features and fund itself through advertising.
+        Advertisers only ever see aggregated numbers (for example how many people use the app in a region), never individual records.
+        Before first use you choose one of two levels; you can switch at any time in settings.</p>
       <h3>Minimum</h3>
-      <p>Nothing is stored on your device for statistics and no identifier is created. We only count: the app was opened, the stats level was chosen, a station price was shown (public station ID, brand and town, fuel type) and a list of nearby stations was shown (fuel type and number of stations). Each with the time and page path. These events cannot be linked to each other or to you.</p>
-
+      <p>Nothing is stored on your device for statistics and no identifier is created. We count only: the app was opened, the level was
+        chosen, a station price was shown (public station ID, brand, town, fuel type) and a list of nearby stations was shown (fuel type,
+        number of stations), each with the time and page path. These records cannot be linked to each other or to you.
+        Legal basis: Art. 6 (1) (f) GDPR; our legitimate interest is measuring reach to improve and finance the free service.
+        You can object at any time (section 8).</p>
       <h3>Maximum</h3>
-      <p>In addition, Tanken creates a random ID on your device and a session ID that changes after 30 minutes of inactivity, so we can count returning users. With each event it sends:</p>
-      <ul>
-        <li>the event name (opened the app, setup steps, a station price was shown, a list was shown, changed fuel, theme or stats level, went offline, installed, tapped a marked button) and the time,</li>
-        <li>for station events, the public station ID and its brand and town,</li>
-        <li>small details like fuel type, number of stations in a list, whether you used GPS or search, and for a search only the length of the text and whether something was found,</li>
-        <li>the page path (/ or /privacy).</li>
-      </ul>
-      <p>Switching to Minimum deletes the random ID and any unsent events from your device.</p>
-
+      <p>In addition, a random ID is stored on your device, plus a session ID that changes after 30 minutes of inactivity, so we can count
+        returning users. Then we also record setup steps, fuel, theme and level changes, going offline, installing the app, taps on marked
+        buttons, whether you used GPS or search (for a search only the length of the text and whether something was found).
+        Legal basis: your consent, Art. 6 (1) (a) GDPR and § 25 (1) TDDDG. You can withdraw it at any time by switching to Minimum in
+        settings; this deletes the ID and any unsent events from your device. Withdrawal does not affect processing before it.</p>
       <h3>Both levels</h3>
-      <p>Our server adds your country, region and city as estimated by our host (Vercel) from the connection, plus device type (phone, tablet, desktop), operating system and browser family. We never read or store your IP address, your coordinates, or anything you type.</p>
-      <p>Data is stored in a database in the EU (Supabase) and raw events are deleted after 13 months. Only the app owner can see the reports. Raw data is not shared with or sold to anyone, and no third-party analytics or ad trackers are used.</p>
+      <p>Our server adds country, region and city as estimated by Vercel from the connection, plus device type, operating system and browser
+        family. We never store your IP address, your coordinates or anything you type. Events are stored with Supabase Inc. in Frankfurt (EU)
+        and raw events are deleted after 13 months. No third-party analytics or advertising trackers are used, and data is not sold.</p>
 
-      <h2>Price data</h2>
-      <p>Preise: Tankerkönig (MTS-K), CC BY 4.0.</p>
+      <h2>6. Recipients and transfers</h2>
+      <p>Vercel Inc. (hosting) and Supabase Inc. (database) process data on our behalf under data processing agreements. Both are US
+        companies; transfers to the USA are based on the EU-US Data Privacy Framework and/or EU standard contractual clauses.</p>
+
+      <h2>7. Retention</h2>
+      <p>Statistics: 13 months, then deleted automatically. Server logs: as kept by Vercel, typically a few days. Data on your device: until
+        you delete it.</p>
+
+      <h2>8. Your rights</h2>
+      <p>You have the right to access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction (Art. 18), data portability
+        (Art. 20) and to withdraw consent (Art. 7 (3)). <b>You have the right to object at any time to processing based on Art. 6 (1) (f)
+        GDPR (Art. 21)</b>, by e-mail to the address above. Because Minimum-level records carry no identifier, we usually cannot find
+        or single out your records (Art. 11 GDPR). You can also complain to a data protection supervisory authority, for example the
+        one in your federal state.</p>
+      <p>There is no automated decision-making or profiling. You are not legally or contractually obliged to provide data.</p>
+
+      <p className="muted small">Last updated {LEGAL_UPDATED}. <a href="/about">About</a> · <a href="/impressum">Impressum</a></p>
     </div></main>
   );
 }
