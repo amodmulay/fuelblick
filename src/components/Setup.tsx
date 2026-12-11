@@ -21,7 +21,7 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
     setBusy(true); setErr('');
     navigator.geolocation.getCurrentPosition(
       (p) => { track('setup_location', { method: 'gps', ok: true }); setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'My location' }); setBusy(false); setStep(2); },
-      () => fail('Could not get your location. Type a postcode or city instead.'),
+      () => fail('Could not get your location. Type an address instead.'),
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
     );
   };
@@ -32,7 +32,7 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
       const r = await geocode(q.trim());
       // Never the text itself: only its length and whether anything was found.
       track('setup_location', { method: 'search', q_len: q.trim().length, results: r ? 1 : 0 });
-      if (!r) return fail('Nothing found. Try a postcode or city in Germany.');
+      if (!r) return fail('Nothing found. Try another address, postcode or city in Germany.');
       setLoc(r); setBusy(false); setStep(2);
     } catch { fail('Search failed. Check your connection.'); }
   };
@@ -50,11 +50,12 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
       <div className="label">Step {step} of 3{onCancel && <> · <button className="linkbtn" onClick={onCancel}>cancel</button></>}</div>
 
       {step === 1 && (<>
-        <h2 className="sec">Where are you?</h2>
-        <button className="btn solid" disabled={busy} onClick={useGps}>Use my location</button>
+        <h2 className="sec">Where do you usually fill up?</h2>
+        <p className="muted small">Type the address of your usual station or its area. It can be somewhere else than where you are now. Nearby prices will still follow your current location.</p>
+        <button className="btn solid" disabled={busy} onClick={useGps}>Use my current location</button>
         <p className="muted small">or</p>
         <form onSubmit={(e) => { e.preventDefault(); void search(); }} className="row-form">
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Postcode or city" aria-label="Postcode or city" autoComplete="postal-code" />
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Street and town, postcode or city" aria-label="Address, postcode or city" autoComplete="street-address" />
           <button className="btn" type="submit" disabled={busy}>Search</button>
         </form>
         {initial && loc && <p className="muted small">Current: {loc.label} · <button className="linkbtn" onClick={() => setStep(2)}>keep</button></p>}

@@ -23,10 +23,12 @@ function read<T>(k: string): T | null {
 }
 export const loadPrefs = () => read<Prefs>(PREFS);
 export const savePrefs = (p: Prefs) => localStorage.setItem(PREFS, JSON.stringify(p));
-const keyOf = (p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)},${p.stationId}`;
-export function loadCache(p: Prefs): Cache | null {
+/** Cache key: grid cell of the nearby list + preferred station. */
+export const keyOf = (p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>) => `${snap(p.lat)},${snap(p.lng)},${p.stationId}`;
+/** Last response for this preferred station, from any area, so something shows instantly on open. */
+export function loadCache(p: Pick<Prefs, 'stationId'>): Cache | null {
   const c = read<Cache>(CACHE);
-  return c && c.key === keyOf(p) ? c : null;
+  return c && c.key.endsWith(`,${p.stationId}`) ? c : null;
 }
 
 async function getJson<T>(qs: string): Promise<T> {
@@ -36,7 +38,7 @@ async function getJson<T>(qs: string): Promise<T> {
 }
 
 const CELL = 0.05;
-const snap = (v: number) => (Math.round(v / CELL) * CELL).toFixed(2);
+function snap(v: number) { return (Math.round(v / CELL) * CELL).toFixed(2); }
 function km(aLat: number, aLng: number, bLat: number, bLng: number) {
   const r = Math.PI / 180, x = (bLng - aLng) * r * Math.cos(((aLat + bLat) / 2) * r), y = (bLat - aLat) * r;
   return Math.sqrt(x * x + y * y) * 6371;

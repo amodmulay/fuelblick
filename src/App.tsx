@@ -7,7 +7,7 @@ import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import {
-  ago, address, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, loadCache, loadPrefs, Price, priceOf, savePrefs,
+  ago, address, keyOf, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, loadCache, loadPrefs, Price, priceOf, savePrefs,
   FUELS, type Fuel, type HistoryPoint, type Prefs, type Station,
 } from './lib/api';
 
@@ -33,22 +33,38 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   const [cache, setCache] = useState(() => loadCache(prefs));
   const [offline, setOffline] = useState(false);
   const [history, setHistory] = useState<HistoryPoint[] | null>(null);
+  // Where the user is now. The preferred station may be elsewhere (picked by address in setup), so the nearby list
+  // follows the device when location permission was already granted, and falls back to the saved place otherwise.
+  const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
   const [, tick] = useState(0);
   const cacheRef = useRef(cache);
   cacheRef.current = cache;
+  const base = here ?? prefs;
+
+  const locate = useCallback(async () => {
+    try {
+      const perm = await navigator.permissions?.query({ name: 'geolocation' });
+      if (perm?.state !== 'granted') return;
+      navigator.geolocation.getCurrentPosition(
+        (p) => setHere((h) => (h && h.lat === p.coords.latitude && h.lng === p.coords.longitude ? h : { lat: p.coords.latitude, lng: p.coords.longitude })),
+        () => {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
+    } catch { /* no permissions API: keep the saved place */ }
+  }, []);
 
   const refresh = useCallback(async () => {
+    const q = { lat: base.lat, lng: base.lng, stationId: prefs.stationId };
     const c = cacheRef.current;
-    if (c && Date.now() - c.at < CACHE_TTL_MS) return;
-    try { setCache(await fetchStations(prefs)); setOffline(false); } catch { setOffline(true); }
-  }, [prefs]);
+    if (c && c.key === keyOf(q) && Date.now() - c.at < CACHE_TTL_MS) return;
+    try { setCache(await fetchStations(q)); setOffline(false); } catch { setOffline(true); }
+  }, [base.lat, base.lng, prefs.stationId]);
 
+  useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
-    void refresh();
-    const onVis = () => { if (document.visibilityState === 'visible') { tick((n) => n + 1); void refresh(); } };
+    void locate();
+    const onVis = () => { if (document.visibilityState === 'visible') { tick((n) => n + 1); void locate(); void refresh(); } };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, [refresh]);
+  }, [locate, refresh]);
 
   // history: once per session per station
   useEffect(() => {
@@ -85,7 +101,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
       {data && (pref ? <Hero s={pref} fuel={prefs.fuel} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
       {data && (<>
-        <div className="label">Nearby · {prefs.label}</div>
+        <div className="label">Nearby · {here ? 'your location' : prefs.label}</div>
         <ul className="list">
           {others.map((s) => <Near key={s.id} s={s} fuel={prefs.fuel} best={cheapest != null && priceOf(s, prefs.fuel) === cheapest} />)}
         </ul>
