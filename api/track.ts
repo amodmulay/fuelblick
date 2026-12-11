@@ -1,8 +1,10 @@
 // Analytics ingest. Only this function writes events, using the Supabase service role key (server-side env only).
 // If SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set, it accepts and discards everything.
-import { handleTrack, rateLimiter, type Row } from './_lib/ingest.js';
+import { handleTrack, MIN_KEY, rateLimiter, type Row } from './_lib/ingest.js';
 
-const allow = rateLimiter(30, 60_000);
+// 30 batches/min per device id; minimum-level batches have no id, so they share one bigger bucket per instance.
+const perId = rateLimiter(30, 60_000), minimum = rateLimiter(2000, 60_000);
+const allow = (key: string) => (key === MIN_KEY ? minimum(key) : perId(key));
 
 export async function POST(req: Request) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;

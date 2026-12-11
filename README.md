@@ -34,14 +34,14 @@ First-party and consent-based. No analytics SaaS. If the env vars below are miss
 
 - **Client** `src/lib/analytics.ts`: `track(name, props, contentId?)`. Off until the user taps **Allow** in the banner (or turns it on in settings). Without consent no ID is created. The queue lives in memory and localStorage (cap 500) and is sent in batches of up to 50 every 10 s, by `sendBeacon` when the page is hidden, and retried when back online. Clicks on elements with `data-track="name"` are recorded as `click {target}`. Typed text is never recorded: a place search sends only its length and whether something was found.
 - **Ingest** `api/track.ts` (logic in `api/_lib/ingest.ts`): event-name allowlist, props ≤ 2 KB, ≤ 50 events per request, bot filter, a per-ID rate limit, geo from Vercel headers only (the IP is never read), a tiny UA parser, and `user_id` only when Supabase verifies the token. It writes with the service role key.
-- **Database** `supabase/migrations/`: `0001` events and admins tables with RLS and no client policies, plus `is_admin()`. `0002` admin RPCs (overview, daily, top content, geo, devices, features, hours, retention, funnel). `0003` pg_cron job that deletes raw events after 13 months.
+- **Database** `supabase/migrations/`: `0001` events and admins tables with RLS and no client policies, plus `is_admin()`. `0002` admin RPCs (overview, daily, top content, geo, devices, features, hours, retention, funnel). `0003` pg_cron job that deletes raw events after 13 months. `0004` minimum consent level (events without anon_id/session_id).
 - **Dashboard** `/admin` (lazy-loaded) signs in with a Supabase magic link and shows "Not authorised" unless `is_admin()` is true.
 - **Privacy** `/privacy` describes exactly what is collected.
 
 ### Setup
 
 1. Create a Supabase project in an EU region.
-2. In the SQL editor, run `supabase/migrations/0001_events.sql`, `0002_admin_rpcs.sql` and `0003_purge_cron.sql` in that order. For 0003, enable pg_cron first under Database → Extensions if the `create extension` line is refused.
+2. In the SQL editor, run `supabase/migrations/0001_events.sql` to `0004_minimum_level.sql` in order. For 0003, enable pg_cron first under Database → Extensions if the `create extension` line is refused.
 3. Under Authentication → URL configuration, set the Site URL to the production URL and add `https://<your-domain>/admin` to Redirect URLs.
 4. In Vercel (project `tanken`), add these env vars for Production and Preview: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (mark it Sensitive), plus `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public anon or publishable key). Then redeploy, because the `VITE_` values are baked in at build time.
 5. Open `/admin`, sign in with your email, then make yourself an admin in the SQL editor:

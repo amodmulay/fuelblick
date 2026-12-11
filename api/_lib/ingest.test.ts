@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handleTrack, rateLimiter, type IngestDeps, type Row } from './ingest';
+import { handleTrack, MIN_KEY, rateLimiter, type IngestDeps, type Row } from './ingest';
 import { isBot, parseUA } from './ua';
 
 const NOW = Date.parse('2026-06-01T12:00:00Z');
@@ -76,5 +76,19 @@ describe('helpers', () => {
     expect([allow('a'), allow('a'), allow('a'), allow('b')]).toEqual([true, true, false, true]);
     t = 1000;
     expect(allow('a')).toBe(true);
+  });
+});
+
+describe('minimum level (no anon_id)', () => {
+  it('stores only minimum events, with no ids, under the shared rate-limit key', async () => {
+    const keys: string[] = [];
+    const { d, rows } = deps({ allow: (k: string) => { keys.push(k); return true; } });
+    const { session_id: _s, ...noSession } = ev({ name: 'price_view' });
+    void _s;
+    const r = await handleTrack(req({ token: 'good', events: [noSession, ev({ name: 'fuel_change' })] }), d);
+    expect(await r.json()).toEqual({ accepted: 1, dropped: 1 });
+    expect(rows[0]).toMatchObject({ name: 'price_view', anon_id: null, session_id: null, user_id: null });
+    expect(keys).toEqual([MIN_KEY]);
+    expect(d.verifyUser).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Chart from './components/Chart';
 import InstallToast from './components/InstallToast';
 import Setup from './components/Setup';
-import ConsentBanner, { grantConsent } from './components/Consent';
+import ConsentGate, { needsConsent } from './components/Consent';
 import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
@@ -20,6 +20,8 @@ const Gear = () => (
 export default function App() {
   const [prefs, setPrefs] = useState<Prefs | null>(loadPrefs);
   const [editing, setEditing] = useState(false);
+  const [gate, setGate] = useState(needsConsent);
+  if (gate) return <ConsentGate onDone={() => setGate(false)} />;
   if (!prefs || editing) {
     return <Setup initial={prefs} onCancel={prefs ? () => setEditing(false) : undefined}
       onDone={(p) => { savePrefs(p); setPrefs(p); setEditing(false); }} />;
@@ -94,7 +96,6 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
         <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener noreferrer" data-track="attribution">Preise: Tankerkönig (MTS-K), CC BY 4.0</a>
         {' · '}<a href="/privacy" data-track="privacy">Privacy</a>
       </footer>
-      <ConsentBanner />
     </div></main>
   );
 }
@@ -129,8 +130,8 @@ function SettingsButton({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: 
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const pickTheme = (t: Theme) => { saveTheme(t); applyTheme(t); setTheme(t); track('theme_change', { theme: t }); };
-  const [stats, setStats] = useState(() => tracker.consent() === 'yes');
-  const setUsage = (on: boolean) => { if (on) grantConsent(); else tracker.setConsent(false); setStats(on); };
+  const [stats, setStats] = useState(() => tracker.consent());
+  const setUsage = (l: 'full' | 'min') => { if (l !== stats) { tracker.setConsent(l); track('consent_set', { level: l }); setStats(l); } };
   return (<>
     <button className="ibtn" aria-label="Settings" aria-expanded={open} data-track="settings" onClick={() => setOpen(true)}><Gear /></button>
     {open && (
@@ -147,8 +148,8 @@ function SettingsButton({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: 
           {analyticsEnabled() && (<>
             <div className="label sheet-gap">Anonymous usage stats · <a href="/privacy">privacy</a></div>
             <div className="seg big" role="group" aria-label="Anonymous usage stats">
-              <button aria-pressed={stats} onClick={() => setUsage(true)}>On</button>
-              <button aria-pressed={!stats} onClick={() => setUsage(false)}>Off</button>
+              <button aria-pressed={stats === 'full'} onClick={() => setUsage('full')}>Maximum</button>
+              <button aria-pressed={stats === 'min'} onClick={() => setUsage('min')}>Minimum</button>
             </div>
           </>)}
           <div className="label sheet-gap">Location</div>

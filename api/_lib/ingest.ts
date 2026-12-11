@@ -6,12 +6,16 @@ export const EVENT_NAMES = new Set([
   'app_open', 'consent_set', 'setup_start', 'setup_location', 'setup_fuel', 'setup_station', 'setup_done',
   'price_view', 'list_view', 'fuel_change', 'theme_change', 'offline_shown', 'installed', 'click',
 ]);
+/** Events accepted without an anon_id (minimum consent level). Keep in sync with src/lib/analytics.ts. */
+export const MIN_EVENTS = new Set(['app_open', 'consent_set', 'price_view', 'list_view']);
 export const MAX_EVENTS = 50, MAX_PROPS = 2048, MAX_BODY = 128 * 1024;
+/** Rate-limit key shared by all minimum-level batches (they carry no id). */
+export const MIN_KEY = 'min';
 const ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 const DAY = 86_400_000;
 
 export type Row = {
-  ts: string; name: string; anon_id: string; session_id: string; user_id: string | null; content_id: string | null;
+  ts: string; name: string; anon_id: string | null; session_id: string | null; user_id: string | null; content_id: string | null;
   props: Record<string, unknown>; path: string | null; country: string | null; region: string | null; city: string | null;
   device: string; os: string; browser: string;
 };
@@ -28,13 +32,13 @@ const str = (v: unknown, max: number) => (typeof v === 'string' && v.length > 0 
 const header = (h: Headers, k: string) => { const v = h.get(k); if (!v) return null; try { return decodeURIComponent(v).slice(0, 80); } catch { return null; } };
 
 /** Validates one event. Returns null when it must be dropped. */
-export function cleanEvent(e: unknown, now: number): Omit<Row, 'anon_id' | 'user_id' | 'country' | 'region' | 'city' | 'device' | 'os' | 'browser'> | null {
+export function cleanEvent(e: unknown, now: number, minimum = false): Omit<Row, 'anon_id' | 'user_id' | 'country' | 'region' | 'city' | 'device' | 'os' | 'browser'> | null {
   if (!e || typeof e !== 'object') return null;
   const o = e as Record<string, unknown>;
   const name = str(o.name, 40);
-  if (!name || !EVENT_NAMES.has(name)) return null;
-  const session = str(o.session_id, 64);
-  if (!session || !ID_RE.test(session)) return null;
+  if (!name || !(minimum ? MIN_EVENTS : EVENT_NAMES).has(name)) return null;
+  const session = minimum ? null : str(o.session_id, 64);
+  if (!minimum && (!session || !ID_RE.test(session))) return null;
   const t = Date.parse(String(o.ts));
   if (!Number.isFinite(t) || t > now + DAY || t < now - 7 * DAY) return null;
   const props = o.props ?? {};
@@ -52,19 +56,21 @@ export async function handleTrack(req: Request, d: IngestDeps): Promise<Response
   if (text.length > MAX_BODY) return res(413);
   let body: { anon_id?: unknown; token?: unknown; events?: unknown };
   try { body = JSON.parse(text); } catch { return res(400, { error: 'bad json' }); }
-  const anon = str(body?.anon_id, 64);
-  if (!anon || !ID_RE.test(anon)) return res(400, { error: 'bad anon_id' });
+  // No anon_id = minimum consent level: only MIN_EVENTS, no session, no user, shared rate-limit key.
+  const minimum = body?.anon_id == null;
+  const anon = minimum ? null : str(body.anon_id, 64);
+  if (!minimum && (!anon || !ID_RE.test(anon))) return res(400, { error: 'bad anon_id' });
   if (!Array.isArray(body.events) || body.events.length === 0 || body.events.length > MAX_EVENTS) return res(400, { error: 'bad events' });
-  if (!d.allow(anon)) return res(429);
+  if (!d.allow(anon ?? MIN_KEY)) return res(429);
 
   const now = d.now();
-  const token = str(body.token, 4096);
+  const token = minimum ? null : str(body.token, 4096);
   const userId = token ? await d.verifyUser(token).catch(() => null) : null;
   const { device, os, browser } = parseUA(ua);
   const geo = { country: header(req.headers, 'x-vercel-ip-country'), region: header(req.headers, 'x-vercel-ip-country-region'), city: header(req.headers, 'x-vercel-ip-city') };
   const rows: Row[] = [];
   for (const e of body.events) {
-    const c = cleanEvent(e, now);
+    const c = cleanEvent(e, now, minimum);
     if (c) rows.push({ ...c, anon_id: anon, user_id: userId, ...geo, device, os, browser });
   }
   if (rows.length) {

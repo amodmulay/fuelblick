@@ -4,6 +4,8 @@ export type KV = { k: string; users: number; events?: number };
 export type Overview = {
   users: number; new_users: number; sessions: number; events: number; price_views: number;
   dau: number; wau: number; mau: number; avg_session_min: number; events_per_session: number;
+  /** Opens / price views at the Minimum level (no id); absent until migration 4 is applied. */
+  min_opens?: number; full_opens?: number; min_price_views?: number;
 };
 export type Day = { day: string; users: number; sessions: number; price_views: number; new_users: number };
 export type Content = { id: string; label: string | null; views: number; users: number; picks: number };
@@ -67,6 +69,9 @@ export function summaryText(d: DashData, days: number, includeAdmins: boolean): 
       `DAU ${fmtNum(o.dau)}, WAU ${fmtInt(o.wau)}, MAU ${fmtInt(o.mau)}, stickiness ${fmtPct(stickiness(o))}.`,
       `Avg session ${fmtNum(o.avg_session_min)} min, ${fmtNum(o.events_per_session)} events per session.`,
     );
+    if (o.min_opens != null && o.full_opens != null) {
+      lines.push(`App opens ${fmtInt(o.min_opens + o.full_opens)} (${fmtPct(ratio(o.full_opens, o.min_opens + o.full_opens))} with full stats).`);
+    }
   }
   const top = d.content?.slice(0, 3).map((c) => `${c.label ?? c.id} (${fmtInt(c.views)})`);
   if (top?.length) lines.push(`Top stations: ${top.join(', ')}.`);

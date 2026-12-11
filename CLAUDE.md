@@ -30,7 +30,9 @@ Vite + React + TypeScript + vite-plugin-pwa. No router, no state library. Matte 
 `npm install`, `npm run dev` (proxies /api to production), `npx vercel dev` (local API, needs .env.local), `npm run build`.
 
 ## Deploy
-Vercel project `tanken` is linked to this repo; pushing to `main` deploys production, other branches get preview URLs.
+Vercel project `tanken` (production: https://tanken-plum.vercel.app) is NOT connected to Git: deploy with `npx vercel@latest deploy`
+(preview) or `--prod`. Analytics DB: Supabase project `tanken` (ref `xlhvkmxivwmlotwystyr`, eu-central-1); apply migrations with
+`supabase db push --remote <pooler url>` (session pooler host `aws-0-eu-central-1`; DB password in `.env.local`).
 
 ## Working style (owner preference)
 Be token-lean and pragmatic: no unnecessary checks or tests; run `npm run build` once to verify a change.

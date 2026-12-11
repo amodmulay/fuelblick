@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Rea
 import '../styles/admin.css';
 import { Bars, Heatmap, LineChart } from './admin/charts';
 import {
-  DOW, fmtInt, fmtNum, fmtPct, funnelRates, heatGrid, isMissingFn, rangeFor, retentionRates, stickiness, summaryText, toCsv,
+  DOW, fmtInt, fmtNum, fmtPct, funnelRates, heatGrid, isMissingFn, rangeFor, ratio, retentionRates, stickiness, summaryText, toCsv,
   type Content, type Cohort, type DashData, type Day, type Devices, type Features, type Geo, type HourCell, type KV, type Overview, type Step,
 } from './admin/format';
 
@@ -118,7 +118,12 @@ function Dashboard() {
         <div className="tiles">
           <Tile label="DAU (avg)" v={fmtNum(o.dau)} /><Tile label="WAU" v={fmtInt(o.wau)} /><Tile label="MAU" v={fmtInt(o.mau)} />
           <Tile label="Stickiness" v={fmtPct(stickiness(o))} hint="DAU / MAU" /><Tile label="Users" v={fmtInt(o.users)} /><Tile label="New users" v={fmtInt(o.new_users)} />
+          {o.min_opens != null && o.full_opens != null && (<>
+            <Tile label="App opens" v={fmtInt(o.min_opens + o.full_opens)} hint="minimum + maximum" />
+            <Tile label="Maximum share" v={fmtPct(ratio(o.full_opens, o.min_opens + o.full_opens))} hint="of app opens" />
+          </>)}
         </div>
+        <p className="muted small">Users, sessions and retention count only people who chose maximum stats; views and opens count everyone.</p>
         <Load r={get<Day[]>('daily')} m={2} empty={(d) => !d.some((x) => x.users)}>{(d) =>
           <LineChart title="Daily users and new users" labels={d.map((x) => x.day)}
             series={[{ name: 'users', values: d.map((x) => x.users) }, { name: 'new', values: d.map((x) => x.new_users), dashed: true }]} />}
