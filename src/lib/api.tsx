@@ -9,8 +9,9 @@ export const fuelLabel = (f: Fuel) => FUELS.find((x) => x.id === f)!.label;
 export type Station = {
   id: string; name: string; brand: string; street: string; house_number: string; post_code: string; place: string;
   lat: number; lng: number; e5: number | null; e10: number | null; diesel: number | null;
-  is_open: boolean; price_at: string; dist: number;
+  is_open: boolean; price_at: string; dist: number; hours?: Hours;
 };
+export type Hours = { wholeDay: boolean; times: { text: string; start: string; end: string }[]; overrides: string[] };
 export type FuelResponse = { preferred: Station | null; stations: Station[]; servedAt: string };
 export type HistoryPoint = { ts: string; e5: number | null; e10: number | null; diesel: number | null };
 export type Prefs = { lat: number; lng: number; label: string; fuel: Fuel; stationId: string };
@@ -57,6 +58,32 @@ export async function fetchStations(p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>)
   const c: Cache = { key: keyOf(p), at: Date.now(), data: { preferred, stations, servedAt: area.servedAt } };
   localStorage.setItem(CACHE, JSON.stringify(c));
   return c;
+}
+
+// Opening hours for any station, on demand (tap). Uses the same 5-min CDN-cached ?id= endpoint, and keeps
+// the result on the device for a day, since hours rarely change.
+const HOURS = 'tanken-hours', DAY = 864e5;
+export async function fetchHours(id: string): Promise<Hours | null> {
+  const all = read<Record<string, { at: number; h: Hours | null }>>(HOURS) ?? {};
+  const hit = all[id];
+  if (hit && Date.now() - hit.at < DAY) return hit.h;
+  const r = await getJson<{ station: Station }>(`id=${encodeURIComponent(id)}`);
+  const h = r.station.hours ?? null;
+  for (const k of Object.keys(all)) if (Date.now() - all[k].at >= DAY) delete all[k];
+  all[id] = { at: Date.now(), h };
+  localStorage.setItem(HOURS, JSON.stringify(all));
+  return h;
+}
+const hm = (t: string) => t.slice(0, 5);
+export function OpeningHours({ h }: { h: Hours | null | undefined }) {
+  if (!h) return <span className="muted small">No opening hours published</span>;
+  if (h.wholeDay) return <span className="small">Open 24 hours</span>;
+  return (
+    <span className="hours small">
+      {h.times.map((t, i) => <span key={i}>{t.text} {hm(t.start)}–{hm(t.end)}</span>)}
+      {h.overrides.map((o, i) => <span key={'o' + i} className="muted">{o}</span>)}
+    </span>
+  );
 }
 
 // Trend data is collected on the device: one point each time the preferred station's price changes.

@@ -23,6 +23,14 @@ const station = (s: any, now: string) => ({
   id: s.id, name: s.name, brand: s.brand, street: s.street, house_number: s.houseNumber ?? '',
   post_code: String(s.postCode ?? ''), place: s.place, lat: s.lat, lng: s.lng,
   e5: num(s.e5), e10: num(s.e10), diesel: num(s.diesel), is_open: !!s.isOpen, price_at: now, dist: s.dist ?? 0,
+  // Opening hours only come from detail.php (single station), never from the area list.
+  ...(Array.isArray(s.openingTimes) ? {
+    hours: {
+      wholeDay: !!s.wholeDay,
+      times: s.openingTimes.map((t: any) => ({ text: String(t.text ?? ''), start: String(t.start ?? ''), end: String(t.end ?? '') })),
+      overrides: Array.isArray(s.overrides) ? s.overrides.map(String) : [],
+    },
+  } : {}),
 });
 
 export async function GET(req: Request) {

@@ -7,8 +7,8 @@ import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import {
-  ago, address, keyOf, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, loadCache, loadPrefs, Price, priceOf, savePrefs,
-  FUELS, type Fuel, type HistoryPoint, type Prefs, type Station,
+  ago, address, fetchHours, keyOf, OpeningHours, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, loadCache, loadPrefs, Price, priceOf, savePrefs,
+  FUELS, type Fuel, type Hours, type HistoryPoint, type Prefs, type Station,
 } from './lib/api';
 
 const Gear = () => (
@@ -138,19 +138,33 @@ function Hero({ s, fuel }: { s: Station; fuel: Fuel }) {
       {s.brand && s.name !== s.brand && <div className="muted">{s.name}</div>}
       <div className="muted small">{address(s)}</div>
       <div className="small hero-meta">
-        <span className="tag">{s.is_open ? 'Open' : 'Closed'}</span>
+        <OpenTag open={s.is_open} />
         <span className="muted">updated {ago(s.price_at)} · {dist(s.dist)}</span>
       </div>
+      <div className="hero-hours"><OpeningHours h={s.hours} /></div>
     </section>
   );
 }
 
+const OpenTag = ({ open }: { open: boolean }) => <span className={'tag' + (open ? ' open' : '')}>{open ? 'Open' : 'Closed'}</span>;
+
+/** Nearby row. Tap to show opening hours (fetched on demand, so the list itself costs no extra API calls). */
 function Near({ s, fuel, best }: { s: Station; fuel: Fuel; best: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [hours, setHours] = useState<Hours | null | undefined>(undefined);
+  const toggle = () => {
+    setOpen((o) => !o);
+    if (hours === undefined) fetchHours(s.id).then(setHours).catch(() => setHours(null));
+  };
   return (
     <li className={'near' + (best ? ' best' : '')}>
-      <span className="srow-main"><b>{s.brand || s.name}</b>
-        <span className="muted small">{address(s)}{!s.is_open && ' · closed'}</span></span>
-      <span className="srow-side"><Price v={priceOf(s, fuel)} /><span className="muted small">{dist(s.dist)}</span></span>
+      <button className="near-btn" aria-expanded={open} onClick={toggle}>
+        <span className="srow-main"><b>{s.brand || s.name}</b>
+          <span className="muted small">{address(s)}</span>
+          <span className="small"><OpenTag open={s.is_open} /><span className="muted">{open ? 'hide hours' : 'opening hours'}</span></span></span>
+        <span className="srow-side"><Price v={priceOf(s, fuel)} /><span className="muted small">{dist(s.dist)}</span></span>
+      </button>
+      {open && <div className="near-hours">{hours === undefined ? <span className="muted small">Loading…</span> : <OpeningHours h={hours} />}</div>}
     </li>
   );
 }
