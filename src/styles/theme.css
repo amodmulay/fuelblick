@@ -1,4 +1,5 @@
 :root {
+  --accent: #D97757; /* Claude Code orange: marks the cheapest station */
   --bg: #EDEBE6; --text: #1C1C1A; --muted: #5E5C57; --rule: #C9C6BE; --noise: 0.035;
   --font-latin: 'Literata', Georgia, 'Times New Roman', serif;
 }
@@ -59,7 +60,7 @@ h1, h2 { font-weight: 500; margin: 0; }
 .srow { cursor: pointer; }
 .srow-main { display: flex; flex-direction: column; min-width: 0; }
 .srow-side { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
-.near.best { border-left: 2px solid var(--text); padding-left: 0.7rem; }
+.near.best { border-left: 2px solid var(--accent); padding-left: 0.7rem; }
 .near.best .price { font-weight: 500; }
 
 .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
