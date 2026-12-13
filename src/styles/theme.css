@@ -2,6 +2,7 @@
   --accent: #D97757; /* Claude Code orange: marks the cheapest station */
   --bg: #EDEBE6; --text: #1C1C1A; --muted: #5E5C57; --rule: #C9C6BE; --noise: 0.035;
   --font-latin: 'Literata', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, 'Roboto Mono', Consolas, monospace;
 }
 /* Dark: follows the system unless the user picked a theme (html[data-theme]). */
 @media (prefers-color-scheme: dark) {
@@ -99,3 +100,32 @@ h1, h2 { font-weight: 500; margin: 0; }
 .choice p { margin: 0 0 0.7rem; }
 .prose h3 { font-size: 1rem; font-weight: 500; margin: 1.1rem 0 0.4rem; }
 .prose p, .prose li { line-height: 1.55; }
+
+/* Home: bold hierarchy. The price shouts; everything else is quiet mono detail. */
+.mono { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.label { font-family: var(--font-mono); }
+.btn.box { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; border: 2px solid var(--text); padding: 0.3rem 0.8rem; min-height: 36px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 0.9rem; border-bottom: 2px solid var(--text); }
+.top-place { margin: 0; font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home .hero { border: 0; padding: 0; margin: 3.5rem 0 3rem; }
+.home .hero-price { font-size: clamp(5rem, 28vw, 8.5rem); line-height: 0.95; font-weight: 400; letter-spacing: -0.02em; margin: 0 0 0.5rem; }
+.home .hero-price .price sup { font-size: 0.45em; top: -0.9em; }
+.home .hero-eur { font-size: 0.35em; vertical-align: top; position: relative; top: 0.3em; margin-left: 0.15em; color: var(--text); }
+.home .hero-name { font-size: 2rem; font-style: italic; font-weight: 400; line-height: 1.2; margin-bottom: 0.9rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; align-items: center; }
+.meta .tag { margin: 0; font-size: inherit; }
+.hero-addr { margin-top: 0.6rem; }
+.more { margin-top: 0.8rem; color: var(--muted); }
+.more summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more .hero-hours { font-family: var(--font-latin); text-transform: none; letter-spacing: 0; font-size: 0.9rem; color: var(--text); }
+.block { margin-top: 1.5rem; }
+.home .list { border-top: 2px solid var(--text); border-bottom: 2px solid var(--text); }
+.home .list li:last-child { border-bottom: 0; }
+.home .srow-side .price { font-size: 1.4rem; }
+.home .trend { border-top: 0; height: auto; min-height: 160px; }
+.home .trend > .label { border-bottom: 2px solid var(--text); padding-bottom: 0.4rem; margin-bottom: 0.6rem; }
+.home .foot { text-align: left; margin-top: 2rem; border-top: 2px solid var(--text); padding-top: 1rem; }
+.foot-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.foot-links { margin-top: 1rem; color: var(--muted); }
+.foot-links a { text-underline-offset: 3px; }
