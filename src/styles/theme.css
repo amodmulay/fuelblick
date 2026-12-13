@@ -129,3 +129,4 @@ h1, h2 { font-weight: 500; margin: 0; }
 .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .foot-links { margin-top: 1rem; color: var(--muted); }
 .foot-links a { text-underline-offset: 3px; }
+.foot-version { margin: 0.6rem 0 0; font-size: 0.7rem; }

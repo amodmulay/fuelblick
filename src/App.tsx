@@ -119,6 +119,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
           {' · '}<a href="/impressum" data-track="impressum">Impressum</a>
           {' · '}<a href="/privacy" data-track="privacy">Privacy</a>
         </nav>
+        <p className="mono muted foot-version">Version {new Date(__BUILD_TIME__).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}{__BUILD_SHA__ ? ` · ${__BUILD_SHA__}` : ''}</p>
       </footer>
     </div></main>
   );
