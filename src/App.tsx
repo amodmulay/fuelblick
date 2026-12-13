@@ -11,12 +11,6 @@ import {
   FUELS, type Fuel, type Hours, type HistoryPoint, type Prefs, type Station,
 } from './lib/api';
 
-const Gear = () => (
-  <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
-  </svg>
-);
-
 export default function App() {
   const [prefs, setPrefs] = useState<Prefs | null>(loadPrefs);
   const [editing, setEditing] = useState(false);
@@ -93,37 +87,39 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   }, [servedAt, prefs.fuel]);
   useEffect(() => { if (offline) track('offline_shown'); }, [offline]);
 
+  const servedTime = cache ? new Date(cache.data.servedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : null;
   return (
     <main className="screen home"><div className="measure">
       <InstallToast />
-      <div className="brand-row">
-        <h1 className="brand">Tanken</h1>
+      <header className="top">
+        <h1 className="top-place mono">{prefs.label}</h1>
         <SettingsButton prefs={prefs} onChange={onChange} onSetup={onSetup} />
-      </div>
-      {cache && (
-        <p className="muted small updated-row">
-          Prices updated {new Date(cache.data.servedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} ({ago(cache.data.servedAt)})
-          {' · '}<button className="linkbtn" disabled={loading} onClick={() => { track('manual_refresh'); void refresh(true); }}>{loading ? 'Refreshing…' : 'Refresh'}</button>
-        </p>
-      )}
+      </header>
       {offline && <p className="notice static">Offline — showing saved prices</p>}
       {!data && !offline && <p className="muted">Loading prices…</p>}
       {!data && offline && <p className="muted">No saved prices yet.</p>}
 
       {data && (pref ? <Hero s={pref} fuel={prefs.fuel} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
-      {data && (<>
+      {data && (<section className="block">
         <div className="label">Nearby · {here ? 'your location' : prefs.label}</div>
         <ul className="list">
           {others.map((s) => <Near key={s.id} s={s} fuel={prefs.fuel} best={cheapest != null && priceOf(s, prefs.fuel) === cheapest} />)}
         </ul>
-      </>)}
+      </section>)}
 
       <Chart history={history} fuel={prefs.fuel} />
-      <footer className="foot muted small">
-        <a href="/about" data-track="about">About</a>
-        {' · '}<a href="/impressum" data-track="impressum">Impressum</a>
-        {' · '}<a href="/privacy" data-track="privacy">Privacy</a>
+      <footer className="foot">
+        <div className="foot-row">
+          <span className="mono muted">{servedTime ? `Updated ${servedTime}` : ''}</span>
+          <button className="btn box" disabled={loading} onClick={() => { track('manual_refresh'); void refresh(true); }}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+        </div>
+        <nav className="foot-links mono">
+          <a href="/about" data-track="about">About</a>
+          {' · '}<a href="/impressum" data-track="impressum">Impressum</a>
+          {' · '}<a href="/privacy" data-track="privacy">Privacy</a>
+        </nav>
+        <p className="mono muted foot-version">Version {new Date(__BUILD_TIME__).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}{__BUILD_SHA__ ? ` · ${__BUILD_SHA__}` : ''}</p>
       </footer>
     </div></main>
   );
@@ -132,16 +128,16 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
 function Hero({ s, fuel }: { s: Station; fuel: Fuel }) {
   return (
     <section className="hero">
-      <div className="label">{fuelLabel(fuel)}</div>
       <div className="hero-price"><Price v={priceOf(s, fuel)} /><span className="hero-eur">€</span></div>
       <h2 className="hero-name">{s.brand || s.name}</h2>
-      {s.brand && s.name !== s.brand && <div className="muted">{s.name}</div>}
-      <div className="muted small">{address(s)}</div>
-      <div className="small hero-meta">
-        <OpenTag open={s.is_open} />
-        <span className="muted">updated {ago(s.price_at)} · {dist(s.dist)}</span>
+      <div className="meta mono">
+        <span><span className="muted">{fuelLabel(fuel)}</span></span>
+        <span><OpenTag open={s.is_open} /></span>
+        <span><span className="muted">Dist</span> {dist(s.dist)}</span>
+        <span><span className="muted">Upd</span> {ago(s.price_at)}</span>
       </div>
-      <div className="hero-hours"><OpeningHours h={s.hours} /></div>
+      <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}{address(s)}</div>
+      <details className="more mono"><summary>Opening hours</summary><div className="hero-hours"><OpeningHours h={s.hours} /></div></details>
     </section>
   );
 }
@@ -176,7 +172,7 @@ function SettingsButton({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: 
   const [stats, setStats] = useState(() => tracker.consent());
   const setUsage = (l: 'full' | 'min') => { if (l !== stats) { tracker.setConsent(l); track('consent_set', { level: l }); setStats(l); } };
   return (<>
-    <button className="ibtn" aria-label="Settings" aria-expanded={open} data-track="settings" onClick={() => setOpen(true)}><Gear /></button>
+    <button className="btn box" aria-expanded={open} data-track="settings" onClick={() => setOpen(true)}>Settings</button>
     {open && (
       <div className="sheet-bg" onClick={() => setOpen(false)}>
         <div className="sheet" role="dialog" aria-label="Settings" onClick={(e) => e.stopPropagation()}>
