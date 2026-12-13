@@ -1,9 +1,9 @@
 /* Admin dashboard. Flat, calm, theme variables; one accent per section (left border, heading, bars). */
-:root { --a1: #3E5C76; --a2: #5B6E3A; --a3: #8A5A2B; --a4: #6B4C7A; --a5: #2F6B66; --a6: #7A4E4E; --a7: #4D5A8A; --a8: #5E5C57; }
+:root { --a1: #3E5C76; --a2: #5B6E3A; --a3: #8A5A2B; --a4: #6B4C7A; --a5: #2F6B66; --a6: #7A4E4E; --a7: #4D5A8A; --a8: #5E5C57; --a9: #8C6A1E; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) { --a1: #8FB0CC; --a2: #A9BC86; --a3: #D3A577; --a4: #B79CC6; --a5: #84BDB7; --a6: #CC9C9C; --a7: #9DA9D6; --a8: #A8A59E; }
+  :root:not([data-theme='light']) { --a1: #8FB0CC; --a2: #A9BC86; --a3: #D3A577; --a4: #B79CC6; --a5: #84BDB7; --a6: #CC9C9C; --a7: #9DA9D6; --a8: #A8A59E; --a9: #D9B866; }
 }
-:root[data-theme='dark'] { --a1: #8FB0CC; --a2: #A9BC86; --a3: #D3A577; --a4: #B79CC6; --a5: #84BDB7; --a6: #CC9C9C; --a7: #9DA9D6; --a8: #A8A59E; }
+:root[data-theme='dark'] { --a1: #8FB0CC; --a2: #A9BC86; --a3: #D3A577; --a4: #B79CC6; --a5: #84BDB7; --a6: #CC9C9C; --a7: #9DA9D6; --a8: #A8A59E; --a9: #D9B866; }
 
 .admin-measure { max-width: 60rem; margin: 0 auto; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-bottom: 1.25rem; }

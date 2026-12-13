@@ -15,6 +15,17 @@ const json = (body: unknown, status = 200, cache = true) =>
       'CDN-Cache-Control': cache && status === 200 ? 'public, s-maxage=300, stale-while-revalidate=60' : 'no-store',
     },
   });
+// Counts each real upstream call in Supabase (for the /admin dashboard). Best effort: never blocks or fails a response.
+async function logCall(kind: 'list' | 'detail', ok: boolean) {
+  const url = process.env.SUPABASE_URL, sk = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !sk) return;
+  await fetch(`${url}/rest/v1/upstream_calls`, {
+    method: 'POST',
+    headers: { apikey: sk, Authorization: `Bearer ${sk}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ kind, ok }),
+    signal: AbortSignal.timeout(1500),
+  }).catch(() => {});
+}
 const num = (v: unknown) => (typeof v === 'number' ? v : null);
 const onGrid = (v: number) => Math.abs(v / CELL - Math.round(v / CELL)) < 1e-6;
 
@@ -43,6 +54,7 @@ export async function GET(req: Request) {
   if (id) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'bad id' }, 400, false);
     const j: any = await fetch(`${API}/detail.php?id=${id}&apikey=${key}`).then((r) => r.json()).catch(() => null);
+    await logCall('detail', !!j?.ok);
     if (!j?.ok) return json({ error: 'upstream' }, 502, false);
     return json({ station: station(j.station, now) });
   }
@@ -53,6 +65,7 @@ export async function GET(req: Request) {
   }
   const j: any = await fetch(`${API}/list.php?lat=${lat}&lng=${lng}&rad=${RAD}&sort=dist&type=all&apikey=${key}`)
     .then((r) => r.json()).catch(() => null);
+  await logCall('list', !!j?.ok);
   if (!j?.ok) return json({ error: 'upstream' }, 502, false);
   return json({ stations: j.stations.map((s: any) => station(s, now)), servedAt: now });
 }
