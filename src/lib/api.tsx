@@ -32,8 +32,14 @@ export function loadCache(p: Pick<Prefs, 'stationId'>): Cache | null {
   return c && c.key.endsWith(`,${p.stationId}`) ? c : null;
 }
 
+/** Thrown on HTTP 429 from /api/fuel; `until` is when the server says to retry (ms epoch). */
+export class RateLimited extends Error {
+  constructor(public until: number) { super('rate limited'); }
+}
+
 async function getJson<T>(qs: string): Promise<T> {
   const r = await fetch(`${API_URL}?${qs}`);
+  if (r.status === 429) throw new RateLimited(Date.now() + (Number(r.headers.get('Retry-After')) || 60) * 1000);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json() as Promise<T>;
 }

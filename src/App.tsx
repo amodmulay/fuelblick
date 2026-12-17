@@ -7,7 +7,7 @@ import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import {
-  ago, address, fetchHours, keyOf, OpeningHours, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, loadCache, loadPrefs, Price, priceOf, savePrefs,
+  ago, address, fetchHours, keyOf, OpeningHours, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, RateLimited, loadCache, loadPrefs, Price, priceOf, savePrefs,
   FUELS, type Fuel, type Hours, type HistoryPoint, type Prefs, type Station,
 } from './lib/api';
 
@@ -26,6 +26,7 @@ export default function App() {
 function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: () => void }) {
   const [cache, setCache] = useState(() => loadCache(prefs));
   const [offline, setOffline] = useState(false);
+  const [limitedUntil, setLimitedUntil] = useState<number | null>(null);
   const [history, setHistory] = useState<HistoryPoint[] | null>(null);
   // Where the user is now. The preferred station may be elsewhere (picked by address in setup), so the nearby list
   // follows the device when location permission was already granted, and falls back to the saved place otherwise.
@@ -53,7 +54,9 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
     const c = cacheRef.current;
     if (!force && c && c.key === keyOf(q) && Date.now() - c.at < CACHE_TTL_MS) return;
     setLoading(true);
-    try { setCache(await fetchStations(q)); setOffline(false); } catch { setOffline(true); } finally { setLoading(false); }
+    try { setCache(await fetchStations(q)); setOffline(false); setLimitedUntil(null); }
+    catch (e) { if (e instanceof RateLimited) setLimitedUntil(e.until); else setOffline(true); }
+    finally { setLoading(false); }
   }, [base.lat, base.lng, prefs.stationId]);
   // Keep "x min ago" current while the app stays open.
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 60_000); return () => clearInterval(t); }, []);
@@ -91,13 +94,15 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   return (
     <main className="screen home"><div className="measure">
       <InstallToast />
+      {limitedUntil && <p className="notice err static">Request limit exceeded, showing saved prices.
+        Try again after {new Date(limitedUntil).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.</p>}
       <header className="top">
         <h1 className="top-place mono">{prefs.label}</h1>
         <SettingsButton prefs={prefs} onChange={onChange} onSetup={onSetup} />
       </header>
       {offline && <p className="notice static">Offline — showing saved prices</p>}
-      {!data && !offline && <p className="muted">Loading prices…</p>}
-      {!data && offline && <p className="muted">No saved prices yet.</p>}
+      {!data && !offline && !limitedUntil && <p className="muted">Loading prices…</p>}
+      {!data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
       {data && (pref ? <Hero s={pref} fuel={prefs.fuel} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
