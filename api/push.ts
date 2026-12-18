@@ -1,0 +1,67 @@
+// Price-drop push subscriptions. No Tankerkönig calls here: prices are checked by api/push-check.ts (cron).
+// GET            → { key } VAPID public key (env VAPID_PUBLIC_KEY) for PushManager.subscribe.
+// POST subscribe → upsert { sub, stationId, fuel, name, test? } into push_subs (migration 0007).
+// POST unsubscribe → delete by endpoint.
+// Test mode: a subscription is stored with test=true only if the client sends the token from env PUSH_TEST_TOKEN
+// (opened once via ?pushtest=<token>). Test subscriptions get a push on every price change, without the cooldown.
+// To remove test mode later: unset PUSH_TEST_TOKEN (or delete these few lines and src/lib/push.ts testToken()).
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { sb, sbConf } from './_lib/sb.js';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const FUELS = new Set(['e5', 'e10', 'diesel']);
+const B64U = /^[A-Za-z0-9_-]{8,200}$/;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+const isTest = (t: unknown) => {
+  const want = process.env.PUSH_TEST_TOKEN;
+  if (!want || typeof t !== 'string' || t.length !== want.length) return false;
+  return timingSafeEqual(Buffer.from(t), Buffer.from(want));
+};
+
+// Same per-IP limiter as /api/fuel (migration 0006), separate key space: 10 writes per 5 min. Fails open.
+async function limited(req: Request) {
+  const c = sbConf();
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip');
+  if (!c || !ip) return false;
+  const key = 'push:' + createHmac('sha256', c.sk).update(ip).digest('base64url').slice(0, 22);
+  try { return Number(await sb('rpc/rate_hit', { method: 'POST', body: JSON.stringify({ p_key: key, p_limit: 10, p_window_s: 300 }) })) > 0; }
+  catch { return false; }
+}
+
+export async function GET() {
+  const key = process.env.VAPID_PUBLIC_KEY;
+  return key ? json({ key }) : json({ error: 'not configured' }, 503);
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export async function POST(req: Request) {
+  if (!sbConf() || !process.env.VAPID_PUBLIC_KEY) return json({ error: 'not configured' }, 503);
+  const b: any = await req.json().catch(() => null);
+  const ep = b?.sub?.endpoint;
+  if (typeof ep !== 'string' || !ep.startsWith('https://') || ep.length > 1000) return json({ error: 'bad subscription' }, 400);
+  if (await limited(req)) return json({ error: 'rate limited' }, 429);
+  try {
+    if (b.action === 'unsubscribe') {
+      await sb(`push_subs?endpoint=eq.${encodeURIComponent(ep)}`, { method: 'DELETE', prefer: 'return=minimal' });
+      return json({ ok: true });
+    }
+    const { p256dh, auth } = b.sub.keys ?? {};
+    if (b.action !== 'subscribe' || !B64U.test(p256dh ?? '') || !B64U.test(auth ?? '')
+      || !UUID.test(b.stationId ?? '') || !FUELS.has(b.fuel)) return json({ error: 'bad request' }, 400);
+    const name = typeof b.name === 'string' ? b.name.slice(0, 80) : '';
+    // Upsert keeps baseline/notified_at of an existing row unless station or fuel changed (then the baseline restarts).
+    const old: any[] = await sb(`push_subs?endpoint=eq.${encodeURIComponent(ep)}&select=station_id,fuel`);
+    const same = old[0] && old[0].station_id === b.stationId && old[0].fuel === b.fuel;
+    await sb('push_subs?on_conflict=endpoint', {
+      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      body: JSON.stringify({
+        endpoint: ep, p256dh, auth, station_id: b.stationId, station_name: name, fuel: b.fuel, test: isTest(b.test),
+        seen_at: new Date().toISOString(), ...(same ? {} : { baseline: null, checked_at: null }),
+      }),
+    });
+    return json({ ok: true });
+  } catch { return json({ error: 'store failed' }, 502); }
+}

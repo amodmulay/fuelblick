@@ -48,4 +48,15 @@ First-party and consent-based. No analytics SaaS. If the env vars below are miss
    `insert into public.admins (user_id) select id from auth.users where email = '<you>';`
 6. To exclude your own phone, sign in to `/admin` once on that device too. From then on its events carry your user id, and "Include my own events" is off by default.
 
+## Price drop notifications
+
+Settings has an On / No notifications toggle. `api/push.ts` stores the browser's push subscription (preferred station + fuel) in
+`push_subs`; `api/push-check.ts` runs every 10 min (Supabase pg_cron), makes **one** Tankerkönig `prices.php` call for the 10 stations
+checked longest ago, and pushes when a price falls below its baseline, at most once per 2.5 h per subscription.
+
+Setup:
+1. `npx web-push generate-vapid-keys`, then in Vercel add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (Sensitive) and `CRON_SECRET` (any long random string, Sensitive). Optional: `VAPID_SUBJECT` (mailto: or https URL).
+2. Enable pg_net under Database → Extensions, replace `<CRON_SECRET>` in `supabase/migrations/0007_push.sql` and run it in the SQL editor.
+3. Test mode (temporary): set `PUSH_TEST_TOKEN` in Vercel, open the app once with `?pushtest=<token>` and turn notifications on (or off/on again). That subscription gets a push on every price change, no cooldown. `?pushtest=off` ends it; unset the env var to disable test mode for everyone.
+
 Tests: `npm test` (tracker batching and consent, endpoint validation, dashboard helpers).
