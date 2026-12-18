@@ -6,6 +6,7 @@ import ConsentGate, { needsConsent } from './components/Consent';
 import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
+import { disablePush, enablePush, pushOn, syncPush } from './lib/push';
 import {
   ago, address, fetchHours, keyOf, OpeningHours, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, RateLimited, loadCache, loadPrefs, Price, priceOf, savePrefs,
   FUELS, type Fuel, type Hours, type HistoryPoint, type Prefs, type Station,
@@ -98,7 +99,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
         Try again after {new Date(limitedUntil).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.</p>}
       <header className="top">
         <h1 className="top-place mono">{prefs.label}</h1>
-        <SettingsButton prefs={prefs} onChange={onChange} onSetup={onSetup} />
+        <SettingsButton prefs={prefs} stationName={pref ? stationLabel(pref) : ''} onChange={onChange} onSetup={onSetup} />
       </header>
       {offline && <p className="notice static">Offline — showing saved prices</p>}
       {!data && !offline && !limitedUntil && <p className="muted">Loading prices…</p>}
@@ -170,11 +171,21 @@ function Near({ s, fuel, best }: { s: Station; fuel: Fuel; best: boolean }) {
   );
 }
 
-function SettingsButton({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: () => void }) {
+function SettingsButton({ prefs, stationName, onChange, onSetup }: { prefs: Prefs; stationName: string; onChange: (p: Prefs) => void; onSetup: () => void }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const pickTheme = (t: Theme) => { saveTheme(t); applyTheme(t); setTheme(t); track('theme_change', { theme: t }); };
   const [stats, setStats] = useState(() => tracker.consent());
+  const [push, setPush] = useState(pushOn);
+  const [pushErr, setPushErr] = useState('');
+  const setNotify = async (on: boolean) => {
+    if (on === push) return;
+    setPushErr('');
+    try { if (on) await enablePush(prefs, stationName); else await disablePush(); setPush(on); }
+    catch (e) { setPushErr(e instanceof Error ? e.message : 'Could not change notifications.'); }
+  };
+  // Keep the server's station/fuel in step with the settings (and refresh the subscription on each open).
+  useEffect(() => { if (stationName) void syncPush(prefs, stationName); }, [prefs.stationId, prefs.fuel, stationName]); // eslint-disable-line react-hooks/exhaustive-deps
   const setUsage = (l: 'full' | 'min') => { if (l !== stats) { tracker.setConsent(l); track('consent_set', { level: l }); setStats(l); } };
   return (<>
     <button className="btn box" aria-expanded={open} data-track="settings" onClick={() => setOpen(true)}>Settings</button>
@@ -189,6 +200,13 @@ function SettingsButton({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: 
           <div className="seg big" role="group" aria-label="Appearance">
             {THEMES.map((t) => <button key={t.id} aria-pressed={theme === t.id} onClick={() => pickTheme(t.id)}>{t.label}</button>)}
           </div>
+          <div className="label sheet-gap">Price drop notifications</div>
+          <div className="seg big" role="group" aria-label="Price drop notifications">
+            <button aria-pressed={push} onClick={() => setNotify(true)}>On</button>
+            <button aria-pressed={!push} onClick={() => setNotify(false)}>No notifications</button>
+          </div>
+          {pushErr ? <p className="muted small">{pushErr}</p>
+            : push && <p className="muted small">For your preferred station, at most one every 2–3 hours.</p>}
           {analyticsEnabled() && (<>
             <div className="label sheet-gap">Anonymous usage stats · <a href="/privacy">privacy</a></div>
             <div className="seg big" role="group" aria-label="Anonymous usage stats">

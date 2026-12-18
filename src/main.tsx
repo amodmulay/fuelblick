@@ -8,6 +8,7 @@ import { registerSW } from 'virtual:pwa-register';
 import './styles/theme.css';
 import App from './App';
 import { setRegistration } from './lib/updater';
+import { readTestToken } from './lib/push';
 import { applyTheme, loadTheme } from './lib/theme';
 import { isStandalone, startAnalytics, track } from './lib/analytics';
 
@@ -44,6 +45,7 @@ if (path === '/') {
   track('app_open', { mode: isStandalone() ? 'standalone' : 'browser' });
 }
 
+readTestToken();
 createRoot(document.getElementById('root')!).render(
   <StrictMode><Suspense fallback={<main className="screen"><p className="muted">Loading…</p></main>}>{page}</Suspense></StrictMode>,
 );
