@@ -10,11 +10,14 @@
 }
 :root[data-theme='dark'] { --bg: #1E1E1C; --text: #CFCCC4; --muted: #8E8B84; --rule: #3B3A36; --noise: 0.05; color-scheme: dark; }
 :root[data-theme='light'] { color-scheme: light; }
-/* E-ink: no motion anywhere. */
+/* E-ink: no motion anywhere, except the one loading bounce below (opt-in by class, off with reduced motion). */
 *, *::before, *::after {
   transition: none !important; animation: none !important; scroll-behavior: auto !important;
   box-shadow: none !important; text-shadow: none !important; -webkit-tap-highlight-color: transparent; box-sizing: border-box;
 }
+@keyframes mascot-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.mascot-bounce { animation: mascot-bounce 1.8s ease-in-out infinite !important; }
+@media (prefers-reduced-motion: reduce) { .mascot-bounce { animation: none !important; } }
 html, body, #root { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
 body { font-family: var(--font-latin); font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; overflow-x: hidden; }
 body::after {
@@ -130,3 +133,21 @@ h1, h2 { font-weight: 500; margin: 0; }
 .foot-links { margin-top: 1rem; color: var(--muted); }
 .foot-links a { text-underline-offset: 3px; }
 .foot-version { margin: 0.6rem 0 0; font-size: 0.7rem; }
+
+/* Loading: mascot icon above the usual "Loading prices…" line. */
+.mascot { display: block; width: 64px; height: 64px; color: var(--text); }
+.loading { padding-top: 0.5rem; }
+.loading-mascot { display: flex; justify-content: center; margin: 1rem 0 1.25rem; }
+.splash { display: flex; align-items: center; justify-content: center; }
+.splash .mascot { width: 72px; height: 72px; }
+
+/* Start splash: shown on app open only (about 2.5 s), with a sponsor option at the bottom. */
+.splash-overlay { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: calc(2rem + env(safe-area-inset-top)) 1.25rem calc(2rem + env(safe-area-inset-bottom)); }
+.splash-body { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.splash-overlay .mascot { width: 120px; height: 120px; }
+.splash-name { margin: 0; }
+.splash-foot { width: 100%; max-width: 34em; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+.splash-ad { width: 100%; border: 1px dashed var(--rule); padding: 2rem 1rem; text-align: center; color: var(--muted); }
+@keyframes mascot-jump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+.mascot-jump { animation: mascot-jump 2.4s ease-in-out infinite !important; }
+@media (prefers-reduced-motion: reduce) { .mascot-jump { animation: none !important; } }
