@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Chart from './components/Chart';
 import InstallToast from './components/InstallToast';
+import Kiesel from './components/Kiesel';
 import Setup from './components/Setup';
 import ConsentGate, { needsConsent } from './components/Consent';
 import { analyticsEnabled, track, tracker } from './lib/analytics';
@@ -75,7 +76,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
     <main className="screen home"><div className="measure">
       <InstallToast />
       <div className="brand-row">
-        <h1 className="brand">Tanken</h1>
+        <h1 className="brand"><Kiesel className="brand-kiesel" />Tanken</h1>
         <SettingsButton prefs={prefs} onChange={onChange} onSetup={onSetup} />
       </div>
       {offline && <p className="notice static">Offline — showing saved prices</p>}
@@ -122,7 +123,9 @@ function Near({ s, fuel, best }: { s: Station; fuel: Fuel; best: boolean }) {
     <li className={'near' + (best ? ' best' : '')}>
       <span className="srow-main"><b>{s.brand || s.name}</b>
         <span className="muted small">{address(s)}{!s.is_open && ' · closed'}</span></span>
-      <span className="srow-side"><Price v={priceOf(s, fuel)} /><span className="muted small">{dist(s.dist)}</span></span>
+      <span className="srow-side">
+        <span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={priceOf(s, fuel)} /></span>
+        <span className="muted small">{dist(s.dist)}</span></span>
     </li>
   );
 }

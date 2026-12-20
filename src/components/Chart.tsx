@@ -1,3 +1,4 @@
+import Kiesel from './Kiesel';
 import { fuelLabel, Price, type Fuel, type HistoryPoint } from '../lib/api';
 
 /** Fixed-height trend area: minimal step chart of one station's price history. */
@@ -6,7 +7,12 @@ export default function Chart({ history, fuel }: { history: HistoryPoint[] | nul
   const W = 300, H = 80, P = 6;
   let body;
   if (pts.length < 2) {
-    body = <p className="muted small trend-empty">{history ? 'Trend builds up as prices change' : 'Loading trend…'}</p>;
+    body = (
+      <div className="trend-empty">
+        <Kiesel mood="thinking" className="trend-kiesel" />
+        <p className="muted small">{history ? 'Trend builds up as prices change' : 'Loading trend…'}</p>
+      </div>
+    );
   } else {
     const t0 = pts[0].t, t1 = Date.now(), lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
     const x = (t: number) => P + ((t - t0) / Math.max(1, t1 - t0)) * (W - 2 * P);

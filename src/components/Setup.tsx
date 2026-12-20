@@ -1,3 +1,4 @@
+import Kiesel from './Kiesel';
 import { useEffect, useState } from 'react';
 import { track } from '../lib/analytics';
 import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, priceOf, type Fuel, type Prefs, type Station } from '../lib/api';
@@ -46,7 +47,7 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
 
   return (
     <main className="screen"><div className="measure">
-      <h1 className="brand">Tanken</h1>
+      <h1 className="brand"><Kiesel className="brand-kiesel" />Tanken</h1>
       <div className="label">Step {step} of 3{onCancel && <> · <button className="linkbtn" onClick={onCancel}>cancel</button></>}</div>
 
       {step === 1 && (<>

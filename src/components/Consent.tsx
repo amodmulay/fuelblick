@@ -1,3 +1,4 @@
+import Kiesel from './Kiesel';
 import { analyticsEnabled, isStandalone, track, tracker } from '../lib/analytics';
 
 /** Saves the chosen level and counts the open that brought the user here. */
@@ -20,7 +21,7 @@ export default function ConsentGate({ onDone }: { onDone: () => void }) {
   const pick = (l: 'full' | 'min') => { chooseLevel(l); onDone(); };
   return (
     <main className="screen"><div className="measure">
-      <h1 className="brand">Tanken</h1>
+      <h1 className="brand"><Kiesel className="brand-kiesel" />Tanken</h1>
       <section role="dialog" aria-modal="true" aria-labelledby="consent-h">
         <h2 className="sec" id="consent-h">Privacy and usage stats</h2>
         <p>Tanken is free. It relies on anonymous usage statistics to improve the app, build new features and fund itself through
