@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Chart from './components/Chart';
 import InstallToast from './components/InstallToast';
+import Loading from './components/Loading';
 import Setup from './components/Setup';
 import ConsentGate, { needsConsent } from './components/Consent';
 import { analyticsEnabled, track, tracker } from './lib/analytics';
@@ -101,7 +102,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
         <SettingsButton prefs={prefs} onChange={onChange} onSetup={onSetup} />
       </header>
       {offline && <p className="notice static">Offline — showing saved prices</p>}
-      {!data && !offline && !limitedUntil && <p className="muted">Loading prices…</p>}
+      {!data && !offline && !limitedUntil && <Loading />}
       {!data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
       {data && (pref ? <Hero s={pref} fuel={prefs.fuel} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
