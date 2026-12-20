@@ -34,6 +34,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webmanifest}'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],
+        // Push + notification click handlers (public/push-sw.js). No fetch handling, so /api stays uncached.
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

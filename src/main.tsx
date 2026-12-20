@@ -10,6 +10,7 @@ import App from './App';
 import { Mascot } from './components/Loading';
 import Splash from './components/Splash';
 import { setRegistration } from './lib/updater';
+import { readTestToken } from './lib/push';
 import { applyTheme, loadTheme } from './lib/theme';
 import { isStandalone, startAnalytics, track } from './lib/analytics';
 
@@ -47,6 +48,7 @@ if (path === '/') {
   track('app_open', { mode: isStandalone() ? 'standalone' : 'browser' });
 }
 
+readTestToken();
 createRoot(document.getElementById('root')!).render(
   <StrictMode><Suspense fallback={<main className="screen splash"><Mascot className="mascot-bounce" /></main>}>{page}</Suspense></StrictMode>,
 );

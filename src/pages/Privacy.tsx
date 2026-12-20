@@ -24,6 +24,11 @@ export default function Privacy() {
         To enforce a fair-use limit on price requests, a keyed hash of your IP address (not the address itself) is stored with
         Supabase Inc. in Frankfurt (EU) for at most one hour.
         Legal basis: Art. 6 (1) (b) and (f) GDPR (providing the service, secure operation).</p>
+      <p>Price drop notifications (only if you turn them on in Settings): your browser creates a push address at its push service
+        (for example Google, Apple or Mozilla). We store that address, its encryption keys, your preferred station and fuel type with
+        Supabase Inc. in Frankfurt (EU), check that station's price every few minutes and send a notification through the push service
+        when it falls. Turning notifications off deletes the entry; unused entries are deleted after 90 days.
+        Legal basis: Art. 6 (1) (a) GDPR (your choice to turn them on).</p>
 
       <h2>4. Place search</h2>
       <p>Only if you search for a postcode or city, your browser sends the search text and your IP address directly to Nominatim, run by the
