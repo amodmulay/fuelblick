@@ -1,8 +1,13 @@
 // Price-drop notifications (Web Push). The server (api/push-check.ts) checks the preferred station's price and pushes
-// at most once per 2.5 h when it falls. This file only manages the browser subscription and the on/off flag.
+// when it falls, up to the daily limit the user picks in Settings. This file only manages the browser subscription and the on/off flag.
 import type { Prefs } from './api';
 
-const ON = 'tanken.push', TEST = 'tanken.pushTest';
+const ON = 'tanken.push', TEST = 'tanken.pushTest', PER_DAY = 'tanken.pushPerDay';
+
+/** Choices for "notifications per day" in Settings (must match PER_DAY in api/push.ts). */
+export const PER_DAY_OPTIONS = [1, 3, 5, 10];
+export const loadPerDay = () => { const n = Number(localStorage.getItem(PER_DAY)); return PER_DAY_OPTIONS.includes(n) ? n : 3; };
+export const savePerDay = (n: number) => localStorage.setItem(PER_DAY, String(n));
 
 export const pushSupported = () =>
   typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -26,7 +31,7 @@ const post = (body: unknown) =>
     .then((r) => { if (!r.ok) throw new Error(String(r.status)); });
 
 async function send(sub: PushSubscription, p: Prefs, name: string) {
-  await post({ action: 'subscribe', sub: sub.toJSON(), stationId: p.stationId, fuel: p.fuel, name, test: testToken() });
+  await post({ action: 'subscribe', sub: sub.toJSON(), stationId: p.stationId, fuel: p.fuel, name, perDay: loadPerDay(), test: testToken() });
 }
 
 /** Asks for permission, subscribes and registers the preferred station. Throws a user-readable message on failure. */

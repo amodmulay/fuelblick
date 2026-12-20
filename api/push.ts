@@ -1,9 +1,10 @@
 // Price-drop push subscriptions. No Tankerkönig calls here: prices are checked by api/push-check.ts (cron).
 // GET            → { key } VAPID public key (env VAPID_PUBLIC_KEY) for PushManager.subscribe.
-// POST subscribe → upsert { sub, stationId, fuel, name, test? } into push_subs (migration 0007).
+// POST subscribe → upsert { sub, stationId, fuel, name, perDay, test? } into push_subs (migration 0007).
 // POST unsubscribe → delete by endpoint.
 // Test mode: a subscription is stored with test=true only if the client sends the token from env PUSH_TEST_TOKEN
-// (opened once via ?pushtest=<token>). Test subscriptions get a push on every price change, without the cooldown.
+// (opened once via ?pushtest=<token>). Test subscriptions get a push on every check (every minute),
+// ignoring the gap and the daily limit.
 // To remove test mode later: unset PUSH_TEST_TOKEN (or delete these few lines and src/lib/push.ts testToken()).
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sb, sbConf } from './_lib/sb.js';
@@ -11,6 +12,7 @@ import { sb, sbConf } from './_lib/sb.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const FUELS = new Set(['e5', 'e10', 'diesel']);
 const B64U = /^[A-Za-z0-9_-]{8,200}$/;
+const PER_DAY = [1, 3, 5, 10];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -52,13 +54,14 @@ export async function POST(req: Request) {
     if (b.action !== 'subscribe' || !B64U.test(p256dh ?? '') || !B64U.test(auth ?? '')
       || !UUID.test(b.stationId ?? '') || !FUELS.has(b.fuel)) return json({ error: 'bad request' }, 400);
     const name = typeof b.name === 'string' ? b.name.slice(0, 80) : '';
+    const perDay = PER_DAY.includes(b.perDay) ? b.perDay : 3;
     // Upsert keeps baseline/notified_at of an existing row unless station or fuel changed (then the baseline restarts).
     const old: any[] = await sb(`push_subs?endpoint=eq.${encodeURIComponent(ep)}&select=station_id,fuel`);
     const same = old[0] && old[0].station_id === b.stationId && old[0].fuel === b.fuel;
     await sb('push_subs?on_conflict=endpoint', {
       method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       body: JSON.stringify({
-        endpoint: ep, p256dh, auth, station_id: b.stationId, station_name: name, fuel: b.fuel, test: isTest(b.test),
+        endpoint: ep, p256dh, auth, station_id: b.stationId, station_name: name, fuel: b.fuel, per_day: perDay, test: isTest(b.test),
         seen_at: new Date().toISOString(), ...(same ? {} : { baseline: null, checked_at: null }),
       }),
     });

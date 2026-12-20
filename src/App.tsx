@@ -7,7 +7,7 @@ import ConsentGate, { needsConsent } from './components/Consent';
 import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
-import { disablePush, enablePush, pushOn, syncPush } from './lib/push';
+import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, syncPush } from './lib/push';
 import {
   ago, address, fetchHours, keyOf, OpeningHours, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, RateLimited, loadCache, loadPrefs, Price, priceOf, savePrefs,
   FUELS, type Fuel, type Hours, type HistoryPoint, type Prefs, type Station,
@@ -179,6 +179,8 @@ function SettingsButton({ prefs, stationName, onChange, onSetup }: { prefs: Pref
   const [stats, setStats] = useState(() => tracker.consent());
   const [push, setPush] = useState(pushOn);
   const [pushErr, setPushErr] = useState('');
+  const [perDay, setPerDay] = useState(loadPerDay);
+  const pickPerDay = (n: number) => { savePerDay(n); setPerDay(n); void syncPush(prefs, stationName); };
   const setNotify = async (on: boolean) => {
     if (on === push) return;
     setPushErr('');
@@ -206,8 +208,13 @@ function SettingsButton({ prefs, stationName, onChange, onSetup }: { prefs: Pref
             <button aria-pressed={push} onClick={() => setNotify(true)}>On</button>
             <button aria-pressed={!push} onClick={() => setNotify(false)}>No notifications</button>
           </div>
-          {pushErr ? <p className="muted small">{pushErr}</p>
-            : push && <p className="muted small">For your preferred station, at most one every 2–3 hours.</p>}
+          {pushErr && <p className="muted small">{pushErr}</p>}
+          {push && (<>
+            <div className="label sheet-gap">Notifications per day · preferred station</div>
+            <div className="seg big" role="group" aria-label="Notifications per day">
+              {PER_DAY_OPTIONS.map((n) => <button key={n} aria-pressed={perDay === n} onClick={() => pickPerDay(n)}>{n}</button>)}
+            </div>
+          </>)}
           {analyticsEnabled() && (<>
             <div className="label sheet-gap">Anonymous usage stats · <a href="/privacy">privacy</a></div>
             <div className="seg big" role="group" aria-label="Anonymous usage stats">

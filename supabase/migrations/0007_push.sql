@@ -1,5 +1,5 @@
 -- Migration 7: price-drop push notifications. api/push.ts stores one row per browser push subscription;
--- api/push-check.ts (run every 10 min by the cron below) checks prices and sends Web Push.
+-- api/push-check.ts (run every minute by the cron below) checks prices and sends Web Push.
 -- No location, IP or account is stored: only the push endpoint (from the browser's push service), the preferred station id and fuel.
 
 create table if not exists public.push_subs (
@@ -9,7 +9,10 @@ create table if not exists public.push_subs (
   station_id    uuid not null,
   station_name  text not null default '',
   fuel          text not null check (fuel in ('e5', 'e10', 'diesel')),
-  test          boolean not null default false,   -- test mode: notify on every change, no cooldown (see PUSH_TEST_TOKEN)
+  test          boolean not null default false,   -- test mode: push on every check, no limits (see PUSH_TEST_TOKEN)
+  per_day       int not null default 3 check (per_day between 1 and 24),  -- user's daily limit (Settings)
+  day           text,                             -- Europe/Berlin date of day_count
+  day_count     int not null default 0,           -- pushes sent on `day`
   baseline      numeric,                          -- price a drop is measured against (raised when the price goes up)
   checked_at    timestamptz,
   notified_at   timestamptz,
@@ -20,10 +23,12 @@ create index if not exists push_subs_checked_idx on public.push_subs (checked_at
 alter table public.push_subs enable row level security;
 revoke all on public.push_subs from anon, authenticated;
 
--- Cron: call the checker every 10 minutes. Needs pg_net. BEFORE PASTING, replace <CRON_SECRET> with the value of the
+-- Cron: call the checker every minute (testing; change later with
+--   select cron.alter_job((select jobid from cron.job where jobname = 'tanken-push-check'), schedule := '*/10 * * * *');
+-- ). Needs pg_net. BEFORE PASTING, replace <CRON_SECRET> with the value of the
 -- Vercel env var CRON_SECRET (any long random string you set there).
 create extension if not exists pg_net;
-select cron.schedule('tanken-push-check', '*/10 * * * *', $$
+select cron.schedule('tanken-push-check', '* * * * *', $$
   select net.http_get(
     url := 'https://tanken-plum.vercel.app/api/push-check',
     headers := jsonb_build_object('Authorization', 'Bearer <CRON_SECRET>'),

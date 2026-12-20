@@ -1,24 +1,27 @@
-// Price-drop checker, called every 10 minutes by Supabase pg_cron (migration 0007) with `Authorization: Bearer $CRON_SECRET`.
+// Price-drop checker, called every minute (testing; see migration 0007 to slow it down) by Supabase pg_cron (migration 0007) with `Authorization: Bearer $CRON_SECRET`.
 //
 // Tankerkönig rules: ONE upstream call per run, to prices.php (the endpoint meant for repeated price checks; max 10 ids).
 // It takes the 10 subscribed stations checked longest ago, so with many stations each is checked less often instead of
-// calling upstream more. That is at most 6 calls/hour from here, on top of the user-driven, CDN-cached /api/fuel traffic.
+// calling upstream more. At one run per minute this uses Tankerkönig's whole 1 req/min budget, shared with /api/fuel:
+// fine for testing, slow the cron down before real users rely on it.
 //
-// Per subscription: a push is sent when the price falls below its baseline and the last push was ≥ COOLDOWN ago.
+// Per subscription: a push is sent when the price falls below its baseline, the last push was ≥ MIN_GAP ago and the
+// user's daily limit (per_day, chosen in Settings; days in Europe/Berlin) is not used up.
 // The baseline follows the price up (so "drop" means below the recent level) and resets to the price after each push.
-// Test subscriptions (see api/push.ts) get a push on every change, with no cooldown.
+// Test subscriptions (see api/push.ts) get a push on every run, even without a change, ignoring gap and daily limit.
 import webpush from 'web-push';
 import { sb, sbConf } from './_lib/sb.js';
 
 const API = 'https://creativecommons.tankerkoenig.de/json';
-const COOLDOWN_MS = 2.5 * 3600_000;
+// TIMING: minimum minutes between two pushes to one user. 1 for testing; set env PUSH_MIN_GAP_MIN (e.g. 150) to change.
+const MIN_GAP_MS = (Number(process.env.PUSH_MIN_GAP_MIN) || 1) * 60_000;
 const LABEL: Record<string, string> = { e5: 'Super E5', e10: 'Super E10', diesel: 'Diesel' };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const eur = (v: number) => v.toFixed(3).replace('.', ',') + ' €';
 
 type Sub = { endpoint: string; p256dh: string; auth: string; station_id: string; station_name: string; fuel: string;
-  test: boolean; baseline: number | null; notified_at: string | null };
+  test: boolean; baseline: number | null; notified_at: string | null; per_day: number; day: string | null; day_count: number };
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function GET(req: Request) {
@@ -39,6 +42,7 @@ export async function GET(req: Request) {
 
   const subs: Sub[] = await sb(`push_subs?station_id=in.(${ids.join(',')})&select=*`);
   const now = Date.now(), nowIso = new Date(now).toISOString();
+  const today = new Date(now).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
   let sent = 0;
   await Promise.all(subs.map(async (s) => {
     const p = j.prices?.[s.station_id];
@@ -46,17 +50,20 @@ export async function GET(req: Request) {
     const patch: Record<string, unknown> = { checked_at: nowIso };
     if (price !== null) {
       const base = s.baseline === null ? null : Number(s.baseline);
-      const cooled = !s.notified_at || now - Date.parse(s.notified_at) >= COOLDOWN_MS;
-      const notify = base !== null && (s.test ? price !== base : price < base && cooled);
+      const used = s.day === today ? s.day_count : 0;
+      const allowed = used < s.per_day && (!s.notified_at || now - Date.parse(s.notified_at) >= MIN_GAP_MS);
+      const notify = s.test || (base !== null && price < base && allowed);
       if (notify) {
-        const diff = Math.round((price - base!) * 100);
-        const body = `${LABEL[s.fuel]}: ${eur(price)} (${diff < 0 ? '−' : '+'}${Math.abs(diff) || '<1'} ct)${s.test ? ' · test' : ''}`;
+        const diff = base === null ? 0 : Math.round((price - base) * 100);
+        const body = `${LABEL[s.fuel]}: ${eur(price)}${diff ? ` (${diff < 0 ? '−' : '+'}${Math.abs(diff)} ct)` : ''}${s.test ? ' · test' : ''}`;
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
             JSON.stringify({ title: s.station_name || 'Tanken', body }), { TTL: 3600, urgency: 'normal' });
           sent++;
           patch.notified_at = nowIso;
           patch.baseline = price;
+          patch.day = today;
+          patch.day_count = used + 1;
         } catch (e: any) {
           // Subscription gone (user revoked permission / uninstalled): drop it.
           if (e?.statusCode === 404 || e?.statusCode === 410) {
