@@ -3,8 +3,8 @@
 // POST subscribe → upsert { sub, stationId, fuel, name, perDay, test? } into push_subs (migration 0007).
 // POST unsubscribe → delete by endpoint.
 // Test mode: a subscription is stored with test=true only if the client sends the token from env PUSH_TEST_TOKEN
-// (opened once via ?pushtest=<token>). Test subscriptions get a push on every check (every minute),
-// ignoring the gap and the daily limit.
+// (opened once via ?pushtest=<token>). Test subscriptions get a push every minute with the
+// last stored price (no extra Tankerkönig calls).
 // To remove test mode later: unset PUSH_TEST_TOKEN (or delete these few lines and src/lib/push.ts testToken()).
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { sb, sbConf } from './_lib/sb.js';

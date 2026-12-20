@@ -13,6 +13,7 @@ create table if not exists public.push_subs (
   per_day       int not null default 3 check (per_day between 1 and 24),  -- user's daily limit (Settings)
   day           text,                             -- Europe/Berlin date of day_count
   day_count     int not null default 0,           -- pushes sent on `day`
+  price         numeric,                          -- last price from the real check (test pushes reuse it)
   baseline      numeric,                          -- price a drop is measured against (raised when the price goes up)
   checked_at    timestamptz,
   notified_at   timestamptz,
@@ -23,9 +24,8 @@ create index if not exists push_subs_checked_idx on public.push_subs (checked_at
 alter table public.push_subs enable row level security;
 revoke all on public.push_subs from anon, authenticated;
 
--- Cron: call the checker every minute (testing; change later with
---   select cron.alter_job((select jobid from cron.job where jobname = 'tanken-push-check'), schedule := '*/10 * * * *');
--- ). Needs pg_net. BEFORE PASTING, replace <CRON_SECRET> with the value of the
+-- Cron: call the checker every minute. Only test pushes (from stored prices) go out every minute; the real Tankerkönig
+-- check runs at most every PUSH_CHECK_EVERY_MIN (default 10) minutes, enforced in api/push-check.ts. Needs pg_net. BEFORE PASTING, replace <CRON_SECRET> with the value of the
 -- Vercel env var CRON_SECRET (any long random string you set there).
 create extension if not exists pg_net;
 select cron.schedule('tanken-push-check', '* * * * *', $$
