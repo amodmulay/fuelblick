@@ -9,8 +9,9 @@ export const fuelLabel = (f: Fuel) => FUELS.find((x) => x.id === f)!.label;
 export type Station = {
   id: string; name: string; brand: string; street: string; house_number: string; post_code: string; place: string;
   lat: number; lng: number; e5: number | null; e10: number | null; diesel: number | null;
-  is_open: boolean; price_at: string; dist: number;
+  is_open: boolean; price_at: string; dist: number; hours?: Hours;
 };
+export type Hours = { wholeDay: boolean; times: { text: string; start: string; end: string }[]; overrides: string[] };
 export type FuelResponse = { preferred: Station | null; stations: Station[]; servedAt: string };
 export type HistoryPoint = { ts: string; e5: number | null; e10: number | null; diesel: number | null };
 export type Prefs = { lat: number; lng: number; label: string; fuel: Fuel; stationId: string };
@@ -23,20 +24,28 @@ function read<T>(k: string): T | null {
 }
 export const loadPrefs = () => read<Prefs>(PREFS);
 export const savePrefs = (p: Prefs) => localStorage.setItem(PREFS, JSON.stringify(p));
-const keyOf = (p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)},${p.stationId}`;
-export function loadCache(p: Prefs): Cache | null {
+/** Cache key: grid cell of the nearby list + preferred station. */
+export const keyOf = (p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>) => `${snap(p.lat)},${snap(p.lng)},${p.stationId}`;
+/** Last response for this preferred station, from any area, so something shows instantly on open. */
+export function loadCache(p: Pick<Prefs, 'stationId'>): Cache | null {
   const c = read<Cache>(CACHE);
-  return c && c.key === keyOf(p) ? c : null;
+  return c && c.key.endsWith(`,${p.stationId}`) ? c : null;
+}
+
+/** Thrown on HTTP 429 from /api/fuel; `until` is when the server says to retry (ms epoch). */
+export class RateLimited extends Error {
+  constructor(public until: number) { super('rate limited'); }
 }
 
 async function getJson<T>(qs: string): Promise<T> {
   const r = await fetch(`${API_URL}?${qs}`);
+  if (r.status === 429) throw new RateLimited(Date.now() + (Number(r.headers.get('Retry-After')) || 60) * 1000);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json() as Promise<T>;
 }
 
 const CELL = 0.05;
-const snap = (v: number) => (Math.round(v / CELL) * CELL).toFixed(2);
+function snap(v: number) { return (Math.round(v / CELL) * CELL).toFixed(2); }
 function km(aLat: number, aLng: number, bLat: number, bLng: number) {
   const r = Math.PI / 180, x = (bLng - aLng) * r * Math.cos(((aLat + bLat) / 2) * r), y = (bLat - aLat) * r;
   return Math.sqrt(x * x + y * y) * 6371;
@@ -55,6 +64,32 @@ export async function fetchStations(p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>)
   const c: Cache = { key: keyOf(p), at: Date.now(), data: { preferred, stations, servedAt: area.servedAt } };
   localStorage.setItem(CACHE, JSON.stringify(c));
   return c;
+}
+
+// Opening hours for any station, on demand (tap). Uses the same 5-min CDN-cached ?id= endpoint, and keeps
+// the result on the device for a day, since hours rarely change.
+const HOURS = 'tanken-hours', DAY = 864e5;
+export async function fetchHours(id: string): Promise<Hours | null> {
+  const all = read<Record<string, { at: number; h: Hours | null }>>(HOURS) ?? {};
+  const hit = all[id];
+  if (hit && Date.now() - hit.at < DAY) return hit.h;
+  const r = await getJson<{ station: Station }>(`id=${encodeURIComponent(id)}`);
+  const h = r.station.hours ?? null;
+  for (const k of Object.keys(all)) if (Date.now() - all[k].at >= DAY) delete all[k];
+  all[id] = { at: Date.now(), h };
+  localStorage.setItem(HOURS, JSON.stringify(all));
+  return h;
+}
+const hm = (t: string) => t.slice(0, 5);
+export function OpeningHours({ h }: { h: Hours | null | undefined }) {
+  if (!h) return <span className="muted small">No opening hours published</span>;
+  if (h.wholeDay) return <span className="small">Open 24 hours</span>;
+  return (
+    <span className="hours small">
+      {h.times.map((t, i) => <span key={i}>{t.text} {hm(t.start)}–{hm(t.end)}</span>)}
+      {h.overrides.map((o, i) => <span key={'o' + i} className="muted">{o}</span>)}
+    </span>
+  );
 }
 
 // Trend data is collected on the device: one point each time the preferred station's price changes.

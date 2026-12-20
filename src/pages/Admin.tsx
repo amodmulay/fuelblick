@@ -203,10 +203,35 @@ function Dashboard() {
       </>)}</Load>
     </Section>
 
-    <Section n={8} title="Summary" accent={8}>
+    <Section n={8} title="Tankerkönig API calls" accent={9}>
+      <Upstream nonce={nonce} />
+    </Section>
+
+    <Section n={9} title="Summary" accent={8}>
       <Summary data={data} days={days} inc={inc} />
     </Section>
   </>);
+}
+
+type Up = { today: number; d7: number; d30: number; failed30: number; list30: number; detail30: number; daily: { day: string; calls: number }[] };
+/** Real upstream calls logged by api/fuel.ts (CDN cache hits are not calls). Independent of the range picker. */
+function Upstream({ nonce }: { nonce: number }) {
+  const [r, setR] = useState<R<Up>>({ status: 'loading' });
+  useEffect(() => {
+    setR({ status: 'loading' });
+    void sb!.rpc('admin_upstream').then(({ data, error }) =>
+      setR(error ? { status: isMissingFn(error) ? 'missing' : 'error', error: error.message } : { status: 'ok', data: data as Up }));
+  }, [nonce]);
+  return (
+    <Load r={r} m={5}>{(u) => (<>
+      <div className="tiles">
+        <Tile label="Today" v={fmtInt(u.today)} /><Tile label="Last 7 days" v={fmtInt(u.d7)} /><Tile label="Last 30 days" v={fmtInt(u.d30)} />
+        <Tile label="Failed (30 d)" v={fmtInt(u.failed30)} />
+      </div>
+      {u.d30 > 0 && <LineChart title="Tankerkönig calls per day, last 30 days" labels={u.daily.map((x) => x.day)} series={[{ name: 'calls', values: u.daily.map((x) => x.calls) }]} />}
+      <p className="muted small">Area lists {fmtInt(u.list30)} · single stations {fmtInt(u.detail30)} (30 days). Days in German time. CDN cache hits are not counted, because they never reach Tankerkönig.</p>
+    </>)}</Load>
+  );
 }
 
 function Section({ n, title, accent, children }: { n: number; title: string; accent: number; children: ReactNode }) {

@@ -1,6 +1,8 @@
 :root {
+  --accent: #D97757; /* Claude Code orange: marks the cheapest station */
   --bg: #EDEBE6; --text: #1C1C1A; --muted: #5E5C57; --rule: #C9C6BE; --noise: 0.035;
   --font-latin: 'Literata', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, 'Roboto Mono', Consolas, monospace;
 }
 /* Dark: follows the system unless the user picked a theme (html[data-theme]). */
 @media (prefers-color-scheme: dark) {
@@ -8,11 +10,14 @@
 }
 :root[data-theme='dark'] { --bg: #1E1E1C; --text: #CFCCC4; --muted: #8E8B84; --rule: #3B3A36; --noise: 0.05; color-scheme: dark; }
 :root[data-theme='light'] { color-scheme: light; }
-/* E-ink: no motion anywhere. */
+/* E-ink: no motion anywhere, except the one loading bounce below (opt-in by class, off with reduced motion). */
 *, *::before, *::after {
   transition: none !important; animation: none !important; scroll-behavior: auto !important;
   box-shadow: none !important; text-shadow: none !important; -webkit-tap-highlight-color: transparent; box-sizing: border-box;
 }
+@keyframes mascot-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.mascot-bounce { animation: mascot-bounce 1.8s ease-in-out infinite !important; }
+@media (prefers-reduced-motion: reduce) { .mascot-bounce { animation: none !important; } }
 html, body, #root { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
 body { font-family: var(--font-latin); font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; overflow-x: hidden; }
 body::after {
@@ -56,14 +61,19 @@ h1, h2 { font-weight: 500; margin: 0; }
 .notice { background: var(--bg); border: 1px solid var(--text); padding: 0.55rem 0.8rem; margin: 0 0 1rem; font-size: 0.9rem; }
 .notice.err { border-style: dashed; }
 .tag { border: 1px solid var(--rule); padding: 0 0.4rem; font-size: 0.72rem; margin-right: 0.5rem; }
+.tag.open { border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.near-btn { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.near-hours, .hero-hours { margin-top: 0.35rem; }
+.hours { display: flex; flex-direction: column; }
 
 .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
 .list li { border-bottom: 1px solid var(--rule); }
 .srow, .near { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.8rem 0; width: 100%; font: inherit; color: inherit; background: none; border: 0; text-align: left; }
+.near { flex-direction: column; align-items: stretch; gap: 0; }
 .srow { cursor: pointer; }
 .srow-main { display: flex; flex-direction: column; min-width: 0; }
 .srow-side { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
-.near.best { border-left: 2px solid var(--text); padding-left: 0.7rem; }
+.near.best { border-left: 2px solid var(--accent); padding-left: 0.7rem; }
 .near.best .price { font-weight: 500; }
 
 .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -99,3 +109,40 @@ h1, h2 { font-weight: 500; margin: 0; }
 .choice p { margin: 0 0 0.7rem; }
 .prose h3 { font-size: 1rem; font-weight: 500; margin: 1.1rem 0 0.4rem; }
 .prose p, .prose li { line-height: 1.55; }
+
+/* Home: bold hierarchy. The price shouts; everything else is quiet mono detail. */
+.mono { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.label { font-family: var(--font-mono); }
+.btn.box { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; border: 2px solid var(--text); padding: 0.3rem 0.8rem; min-height: 36px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 0.9rem; border-bottom: 2px solid var(--text); }
+.top-place { margin: 0 auto 0 0; font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home .hero { border: 0; padding: 0; margin: 3.5rem 0 3rem; }
+.home .hero-price { font-size: clamp(5rem, 28vw, 8.5rem); line-height: 0.95; font-weight: 400; letter-spacing: -0.02em; margin: 0 0 0.5rem; }
+.home .hero-price .price sup { font-size: 0.45em; top: -0.9em; }
+.home .hero-eur { font-size: 0.35em; vertical-align: top; position: relative; top: 0.3em; margin-left: 0.15em; color: var(--text); }
+.home .hero-name { font-size: 2rem; font-style: italic; font-weight: 400; line-height: 1.2; margin-bottom: 0.9rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; align-items: center; }
+.meta .tag { margin: 0; font-size: inherit; }
+.hero-addr { margin-top: 0.6rem; }
+.more { margin-top: 0.8rem; color: var(--muted); }
+.more summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more .hero-hours { font-family: var(--font-latin); text-transform: none; letter-spacing: 0; font-size: 0.9rem; color: var(--text); }
+.block { margin-top: 1.5rem; }
+.home .list { border-top: 2px solid var(--text); border-bottom: 2px solid var(--text); }
+.home .list li:last-child { border-bottom: 0; }
+.home .srow-side .price { font-size: 1.4rem; }
+.home .trend { border-top: 0; height: auto; min-height: 160px; }
+.home .trend > .label { border-bottom: 2px solid var(--text); padding-bottom: 0.4rem; margin-bottom: 0.6rem; }
+.home .foot { text-align: left; margin-top: 2rem; border-top: 2px solid var(--text); padding-top: 1rem; }
+.foot-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.foot-links { margin-top: 1rem; color: var(--muted); }
+.foot-links a { text-underline-offset: 3px; }
+.foot-version { margin: 0.6rem 0 0; font-size: 0.7rem; }
+
+/* Loading: mascot icon above the usual "Loading prices…" line. */
+.mascot { display: block; width: 64px; height: 64px; color: var(--text); }
+.loading { padding-top: 0.5rem; }
+.loading-mascot { display: flex; justify-content: center; margin: 1rem 0 1.25rem; }
+.splash { display: flex; align-items: center; justify-content: center; }
+.splash .mascot { width: 72px; height: 72px; }

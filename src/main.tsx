@@ -7,13 +7,15 @@ import '@fontsource/literata/latin-ext-500.css';
 import { registerSW } from 'virtual:pwa-register';
 import './styles/theme.css';
 import App from './App';
+import { Mascot } from './components/Loading';
 import { setRegistration } from './lib/updater';
 import { applyTheme, loadTheme } from './lib/theme';
 import { isStandalone, startAnalytics, track } from './lib/analytics';
 
 applyTheme(loadTheme());
 
-// autoUpdate: a new service worker activates and reloads the page. Ask for one on load and on foreground.
+// autoUpdate: a new service worker activates and reloads the page. Ask for one on every open (load and
+// return to foreground) and once an hour while the app stays open.
 registerSW({
   immediate: true,
   onRegisteredSW(_url, reg) {
@@ -23,6 +25,7 @@ registerSW({
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void reg.update().catch(() => {});
     });
+    setInterval(() => { if (navigator.onLine) void reg.update().catch(() => {}); }, 60 * 60 * 1000);
   },
 });
 
@@ -43,5 +46,5 @@ if (path === '/') {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><Suspense fallback={<main className="screen"><p className="muted">Loading…</p></main>}>{page}</Suspense></StrictMode>,
+  <StrictMode><Suspense fallback={<main className="screen splash"><Mascot className="mascot-bounce" /></main>}>{page}</Suspense></StrictMode>,
 );
