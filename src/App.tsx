@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import Chart from './components/Chart';
 import InstallToast from './components/InstallToast';
 import Loading from './components/Loading';
@@ -96,7 +96,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   return (
     <main className="screen home"><div className="measure">
       <InstallToast />
-      {limitedUntil && <p className="notice err static">Request limit exceeded, showing saved prices.
+      {limitedUntil && <p className="notice err static">Price service busy, showing saved prices.
         Try again after {new Date(limitedUntil).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.</p>}
       <header className="top">
         <h1 className="top-place mono">{prefs.label}</h1>
@@ -106,7 +106,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
       {!data && !offline && !limitedUntil && <Loading />}
       {!data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
-      {data && (pref ? <Hero s={pref} fuel={prefs.fuel} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
+      {data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
       {data && (<section className="block">
         <div className="label">Nearby · {here ? 'your location' : prefs.label}</div>
@@ -133,6 +133,11 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
 }
 
 function Hero({ s, fuel }: { s: Station; fuel: Fuel }) {
+  // Hours are fetched on first open when the station came from the area list (which has no hours).
+  const [hours, setHours] = useState<Hours | null | undefined>(s.hours);
+  const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => {
+    if (e.currentTarget.open && hours === undefined) fetchHours(s.id).then(setHours).catch(() => setHours(null));
+  };
   return (
     <section className="hero">
       <div className="hero-price"><Price v={priceOf(s, fuel)} /><span className="hero-eur">€</span></div>
@@ -144,7 +149,7 @@ function Hero({ s, fuel }: { s: Station; fuel: Fuel }) {
         <span><span className="muted">Upd</span> {ago(s.price_at)}</span>
       </div>
       <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}{address(s)}</div>
-      <details className="more mono"><summary>Opening hours</summary><div className="hero-hours"><OpeningHours h={s.hours} /></div></details>
+      <details className="more mono" onToggle={onToggle}><summary>Opening hours</summary><div className="hero-hours">{hours === undefined ? <span className="muted small">Loading…</span> : <OpeningHours h={hours} />}</div></details>
     </section>
   );
 }

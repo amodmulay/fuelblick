@@ -51,12 +51,12 @@ function km(aLat: number, aLng: number, bLat: number, bLng: number) {
   return Math.sqrt(x * x + y * y) * 6371;
 }
 
-/** Area list (grid-snapped so the server CDN cache is shared) + preferred station detail, both cached 5 min server-side. */
+/** Area list (grid-snapped so the server cache is shared). The preferred station's price comes from that list when it
+ * is in range; only otherwise is it asked for by id (one extra request, served from the server's shared cache). */
 export async function fetchStations(p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>): Promise<Cache> {
-  const [area, pref] = await Promise.all([
-    getJson<{ stations: Station[]; servedAt: string }>(`lat=${snap(p.lat)}&lng=${snap(p.lng)}`),
-    p.stationId ? getJson<{ station: Station }>(`id=${encodeURIComponent(p.stationId)}`).catch(() => null) : null,
-  ]);
+  const area = await getJson<{ stations: Station[]; servedAt: string }>(`lat=${snap(p.lat)}&lng=${snap(p.lng)}`);
+  const pref = p.stationId && !area.stations.some((s) => s.id === p.stationId)
+    ? await getJson<{ station: Station }>(`id=${encodeURIComponent(p.stationId)}`).catch(() => null) : null;
   const withDist = (s: Station) => ({ ...s, dist: km(p.lat, p.lng, s.lat, s.lng) });
   const stations = area.stations.map(withDist).filter((s) => s.dist <= 6).sort((a, b) => a.dist - b.dist);
   const preferred = pref ? withDist(pref.station) : stations.find((s) => s.id === p.stationId) ?? null;
