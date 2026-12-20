@@ -8,7 +8,9 @@ import { registerSW } from 'virtual:pwa-register';
 import './styles/theme.css';
 import App from './App';
 import { Mascot } from './components/Loading';
+import Splash from './components/Splash';
 import { setRegistration } from './lib/updater';
+import { readTestToken } from './lib/push';
 import { applyTheme, loadTheme } from './lib/theme';
 import { isStandalone, startAnalytics, track } from './lib/analytics';
 
@@ -38,13 +40,15 @@ const path = location.pathname.replace(/\/+$/, '') || '/';
 const PAGES: Record<string, () => ReactElement> = {
   '/admin': () => <Admin />, '/privacy': () => <Privacy />, '/impressum': () => <Impressum />, '/about': () => <About />,
 };
-const page = PAGES[path]?.() ?? <App />;
+const app = <App />;
+const page = PAGES[path]?.() ?? (path === '/' ? <Splash>{app}</Splash> : app);
 
 if (path === '/') {
   startAnalytics(); // does nothing without consent or without VITE_SUPABASE_URL
   track('app_open', { mode: isStandalone() ? 'standalone' : 'browser' });
 }
 
+readTestToken();
 createRoot(document.getElementById('root')!).render(
   <StrictMode><Suspense fallback={<main className="screen splash"><Mascot className="mascot-bounce" /></main>}>{page}</Suspense></StrictMode>,
 );

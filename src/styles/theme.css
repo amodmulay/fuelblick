@@ -146,3 +146,14 @@ h1, h2 { font-weight: 500; margin: 0; }
 .loading-mascot { display: flex; justify-content: center; margin: 1rem 0 1.25rem; }
 .splash { display: flex; align-items: center; justify-content: center; }
 .splash .mascot { width: 72px; height: 72px; }
+
+/* Start splash: shown on app open only (about 2.5 s), with a sponsor option at the bottom. */
+.splash-overlay { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: calc(2rem + env(safe-area-inset-top)) 1.25rem calc(2rem + env(safe-area-inset-bottom)); }
+.splash-body { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.splash-overlay .mascot { width: 120px; height: 120px; }
+.splash-name { margin: 0; }
+.splash-foot { width: 100%; max-width: 34em; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+.splash-ad { width: 100%; border: 1px dashed var(--rule); padding: 2rem 1rem; text-align: center; color: var(--muted); }
+@keyframes mascot-jump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+.mascot-jump { animation: mascot-jump 2.4s ease-in-out infinite !important; }
+@media (prefers-reduced-motion: reduce) { .mascot-jump { animation: none !important; } }
