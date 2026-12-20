@@ -7,6 +7,7 @@ import '@fontsource/literata/latin-ext-500.css';
 import { registerSW } from 'virtual:pwa-register';
 import './styles/theme.css';
 import App from './App';
+import { Mascot } from './components/Loading';
 import { setRegistration } from './lib/updater';
 import { applyTheme, loadTheme } from './lib/theme';
 import { isStandalone, startAnalytics, track } from './lib/analytics';
@@ -45,5 +46,5 @@ if (path === '/') {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><Suspense fallback={<main className="screen"><p className="muted">Loading…</p></main>}>{page}</Suspense></StrictMode>,
+  <StrictMode><Suspense fallback={<main className="screen splash"><Mascot className="mascot-bounce" /></main>}>{page}</Suspense></StrictMode>,
 );
