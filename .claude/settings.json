@@ -22,10 +22,10 @@
       "Read(./.env.development)",
       "Read(./.env.production)"
     ]
-  },
-  "disableBundledSkills": true,
+  }
+ /* "disableBundledSkills": true,
   "disableWorkflows": true,
   "disableRemoteControl": true,
   "disableClaudeAiConnectors": true,
-  "disableArtifact": true
+  "disableArtifact": true */
 }
