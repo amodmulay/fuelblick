@@ -2,11 +2,10 @@
 // GET            → { key } VAPID public key (env VAPID_PUBLIC_KEY) for PushManager.subscribe.
 // POST subscribe → upsert { sub, stationId, fuel, name, perDay, test? } into push_subs (migration 0007).
 // POST unsubscribe → delete by endpoint.
-// Test mode: a subscription is stored with test=true only if the client sends the token from env PUSH_TEST_TOKEN
-// (opened once via ?pushtest=<token>). Test subscriptions get a push every minute with the
-// last stored price (no extra Tankerkönig calls).
-// To remove test mode later: unset PUSH_TEST_TOKEN (or delete these few lines and src/lib/push.ts testToken()).
-import { createHmac, timingSafeEqual } from 'node:crypto';
+// Test mode (Settings switch, for everyone): a subscription with test=true gets a push every minute with the last
+// stored price (no Tankerkönig calls). At most TEST_MAX devices may be in test mode at once; more get 409.
+// To remove test mode before launch: delete TEST_MAX checks here, the test lines in push-check.ts, and the Settings switch.
+import { createHmac } from 'node:crypto';
 import { sb, sbConf } from './_lib/sb.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -17,11 +16,7 @@ const PER_DAY = [1, 3, 5, 10];
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-const isTest = (t: unknown) => {
-  const want = process.env.PUSH_TEST_TOKEN;
-  if (!want || typeof t !== 'string' || t.length !== want.length) return false;
-  return timingSafeEqual(Buffer.from(t), Buffer.from(want));
-};
+const TEST_MAX = 5;
 
 // Same per-IP limiter as /api/fuel (migration 0006), separate key space: 10 writes per 5 min. Fails open.
 async function limited(req: Request) {
@@ -58,10 +53,17 @@ export async function POST(req: Request) {
     // Upsert keeps baseline/notified_at of an existing row unless station or fuel changed (then the baseline restarts).
     const old: any[] = await sb(`push_subs?endpoint=eq.${encodeURIComponent(ep)}&select=station_id,fuel`);
     const same = old[0] && old[0].station_id === b.stationId && old[0].fuel === b.fuel;
+    // Test-mode cap: count other devices in test mode (this one excluded, so turning it off or re-sending always works).
+    let test = false;
+    if (b.test === true) {
+      const others: any[] = await sb(`push_subs?test=is.true&endpoint=neq.${encodeURIComponent(ep)}&select=endpoint`);
+      if (others.length >= TEST_MAX) return json({ error: 'test limit' }, 409);
+      test = true;
+    }
     await sb('push_subs?on_conflict=endpoint', {
       method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       body: JSON.stringify({
-        endpoint: ep, p256dh, auth, station_id: b.stationId, station_name: name, fuel: b.fuel, per_day: perDay, test: isTest(b.test),
+        endpoint: ep, p256dh, auth, station_id: b.stationId, station_name: name, fuel: b.fuel, per_day: perDay, test,
         seen_at: new Date().toISOString(), ...(same ? {} : { baseline: null, checked_at: null }),
       }),
     });

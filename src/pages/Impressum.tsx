@@ -9,7 +9,7 @@ export default function Impressum() {
       <p><a href="/">← Back to Tanken</a></p>
 
       <h2>Angaben gemäß § 5 DDG</h2>
-      <p>{o.name}<br />{o.street}<br />{o.city}<br />{o.country}</p>
+      <p>LST<br /> Pippinger Str. 105<br />München<br />Germany</p>
 
       <h2>Kontakt</h2>
       <p>E-Mail: <a href={`mailto:${o.email}`}>{o.email}</a></p>
