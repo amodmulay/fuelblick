@@ -37,9 +37,15 @@ export class RateLimited extends Error {
   constructor(public until: number) { super('rate limited'); }
 }
 
+/** Thrown on HTTP 503: the price service itself is down (not just busy). */
+export class ServiceDown extends Error {
+  constructor() { super('service down'); }
+}
+
 async function getJson<T>(qs: string): Promise<T> {
   const r = await fetch(`${API_URL}?${qs}`);
   if (r.status === 429) throw new RateLimited(Date.now() + (Number(r.headers.get('Retry-After')) || 60) * 1000);
+  if (r.status === 503) throw new ServiceDown();
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json() as Promise<T>;
 }
@@ -58,8 +64,10 @@ export async function fetchStations(p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>)
   const pref = p.stationId && !area.stations.some((s) => s.id === p.stationId)
     ? await getJson<{ station: Station }>(`id=${encodeURIComponent(p.stationId)}`).catch(() => null) : null;
   const withDist = (s: Station) => ({ ...s, dist: km(p.lat, p.lng, s.lat, s.lng) });
-  const stations = area.stations.map(withDist).filter((s) => s.dist <= 6).sort((a, b) => a.dist - b.dist);
-  const preferred = pref ? withDist(pref.station) : stations.find((s) => s.id === p.stationId) ?? null;
+  const all = area.stations.map(withDist);
+  const stations = all.filter((s) => s.dist <= 6).sort((a, b) => a.dist - b.dist);
+  // Look in the whole server list (7 km), not just the 6 km shown, or a preferred station at 6–7 km is lost.
+  const preferred = pref ? withDist(pref.station) : all.find((s) => s.id === p.stationId) ?? null;
   if (preferred) recordHistory(preferred);
   const c: Cache = { key: keyOf(p), at: Date.now(), data: { preferred, stations, servedAt: area.servedAt } };
   localStorage.setItem(CACHE, JSON.stringify(c));

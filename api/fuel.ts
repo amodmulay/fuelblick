@@ -175,8 +175,12 @@ export async function GET(req: Request) {
       return json({ error: 'lat/lng must be x.xx on the 0.05 grid in Germany' }, 400);
     }
     return await area(req, lat, lng, key);
-  } catch {
-    // Supabase unreachable: fail closed (no upstream call without the global budget).
-    return tooMany(60);
+  } catch (e) {
+    // Supabase unreachable or not set up (e.g. migration 0008 missing): fail closed, no upstream call without the
+    // global budget. 503, not 429, and logged, so an outage is visible instead of looking like a busy minute.
+    console.error('[fuel] cache/gate unavailable:', e instanceof Error ? e.message : e);
+    const r = json({ error: 'unavailable', retryAfter: 60 }, 503);
+    r.headers.set('Retry-After', '60');
+    return r;
   }
 }
