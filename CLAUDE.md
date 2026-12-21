@@ -7,8 +7,9 @@ and a trend chart area at the bottom. Same stack, look and concept as the Pāṭ
 Vite + React + TypeScript + vite-plugin-pwa. No router, no state library. Matte e-ink look, no animations (src/styles/theme.css).
 
 ## Layout
-- `api/fuel.ts` — Vercel function, the only place that talks to Tankerkönig. `?lat=&lng=` (must be snapped to 0.05°) → stations
-  in 7 km; `?id=<uuid>` → one station. Responses carry `CDN-Cache-Control: s-maxage=300`.
+- `api/fuel.ts` — Vercel function, the only client-facing place that talks to Tankerkönig. `?lat=&lng=` (must be snapped to 0.05°) →
+  stations in 7 km, cut from a shared 0.25°/25 km cell; `?id=<uuid>` → one station. Shared Supabase cache `fuel_cache`, served stale
+  when no token is free. Every upstream call (also `api/push-check.ts`) needs a token from `api/_lib/upstream.ts`: max 1/min app-wide.
 - `src/lib/api.tsx` — types, localStorage prefs/cache, fetch, on-device price history, Nominatim geocoding, price formatting.
 - `src/lib/config.ts` — API path and client cache TTL (60 s).
 - `src/App.tsx` — Home (hero card, nearby list, trend, settings sheet). `src/components/Setup.tsx` — 3-step onboarding.
@@ -21,7 +22,7 @@ Vite + React + TypeScript + vite-plugin-pwa. No router, no state library. Matte 
 - **Never expose the Tankerkönig key.** It lives only in the Vercel env var `TANKERKOENIG_API_KEY` (Sensitive). Never put it in
   code, `VITE_*` vars, the client bundle, logs, commits or chat. `.env*` files are git-ignored and denied to Claude.
 - **Respect Tankerkönig rate rules regardless of user count.** The client must only call our `/api/fuel`, never Tankerkönig directly.
-  Keep area requests grid-snapped and the 5-minute CDN cache, so upstream sees at most one call per cell or station per 5 min.
+  Every upstream call must take a token (`takeToken()`, global 1 call/min, fails closed). Keep area requests grid-snapped and the caches.
   Don't add per-user polling; client refetches only when its cache is older than 60 s.
 - Show the attribution "Preise: Tankerkönig (MTS-K), CC BY 4.0" (licence requirement). It lives on /about (src/pages/About.tsx),
   linked from the home footer next to Impressum and Privacy; keep that link. Operator details: src/lib/legal.ts.

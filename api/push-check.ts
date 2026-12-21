@@ -1,6 +1,7 @@
 // Price-drop checker, called every minute by Supabase pg_cron (migration 0007) with `Authorization: Bearer $CRON_SECRET`.
 //
-// Tankerkönig rules: at most ONE upstream call per CHECK_EVERY (default 10 min) for the whole app, to prices.php (the
+// Tankerkönig rules: at most ONE push-check call per CHECK_EVERY (default 10 min), to prices.php, and only with a token
+// from the global one-call-per-minute budget shared with api/fuel.ts (the
 // endpoint meant for repeated price checks; max 10 ids). Runs in between make no upstream call. Each check takes the 10
 // subscribed stations checked longest ago, so with many stations each is checked less often instead of calling more.
 //
@@ -10,8 +11,7 @@
 // Test subscriptions (see api/push.ts) get a push on every run (every minute) with the last stored price: no upstream call.
 import webpush from 'web-push';
 import { sb, sbConf } from './_lib/sb.js';
-
-const API = 'https://creativecommons.tankerkoenig.de/json';
+import { API, logCall, takeToken } from './_lib/upstream.js';
 // Minimum minutes between two price-drop pushes to one user (on top of their daily limit). Env PUSH_MIN_GAP_MIN, default 150.
 const MIN_GAP_MS = (Number(process.env.PUSH_MIN_GAP_MIN) || 150) * 60_000;
 // Minutes between real Tankerkönig checks (one prices.php call each). Env PUSH_CHECK_EVERY_MIN, default 10.
@@ -56,9 +56,11 @@ export async function GET(req: Request) {
   const due = !last[0]?.checked_at || now - Date.parse(last[0].checked_at) >= CHECK_EVERY_MS;
   const order: { station_id: string }[] = due ? await sb('push_subs?select=station_id&order=checked_at.asc.nullsfirst&limit=500') : [];
   const ids = [...new Set(order.map((r) => r.station_id))].slice(0, 10);
-  if (ids.length) {
+  // Shares the app-wide budget of one Tankerkönig call per minute (api/_lib/upstream.ts); if the token is taken,
+  // this check simply runs on a later minute.
+  if (ids.length && (await takeToken()) === 0) {
     const j: any = await fetch(`${API}/prices.php?ids=${ids.join(',')}&apikey=${key}`).then((r) => r.json()).catch(() => null);
-    await sb('upstream_calls', { method: 'POST', prefer: 'return=minimal', body: JSON.stringify({ kind: 'prices', ok: !!j?.ok }) }).catch(() => {});
+    await logCall('prices', !!j?.ok);
     if (!j?.ok) return json({ error: 'upstream' }, 502);
     stations = ids.length;
     const subs: Sub[] = await sb(`push_subs?station_id=in.(${ids.join(',')})&select=*`);

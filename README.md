@@ -48,6 +48,15 @@ First-party and consent-based. No analytics SaaS. If the env vars below are miss
    `insert into public.admins (user_id) select id from auth.users where email = '<you>';`
 6. To exclude your own phone, sign in to `/admin` once on that device too. From then on its events carry your user id, and "Include my own events" is off by default.
 
+## Tankerkönig budget
+
+All upstream calls (`api/fuel.ts` and `api/push-check.ts`) share one global budget: at most **one Tankerkönig call per minute**
+for the whole app (`take_upstream()` in `supabase/migrations/0008_upstream_gate.sql`, helper `api/_lib/upstream.ts`). Results are
+kept in the `fuel_cache` table: fresh for 5 minutes, then served stale until a token is free. Areas are fetched as 0.25° cells
+with a 25 km radius and cut to 7 km per request; station prices use `prices.php` (batched up to 10), `detail.php` only for new
+stations or week-old opening hours. Needs Supabase configured; without it `/api/fuel` makes no upstream calls (fails closed).
+Optional env `UPSTREAM_GAP_S` (seconds between calls, minimum and default 60).
+
 ## Price drop notifications
 
 Settings has an On / No notifications toggle. `api/push.ts` stores the browser's push subscription (preferred station + fuel) in
