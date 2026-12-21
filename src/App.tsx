@@ -10,7 +10,7 @@ import { CACHE_TTL_MS } from './lib/config';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, syncPush } from './lib/push';
 import {
-  ago, address, fetchHours, keyOf, OpeningHours, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, RateLimited, loadCache, loadPrefs, Price, priceOf, savePrefs,
+  ago, address, fetchHours, keyOf, OpeningHours, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, RateLimited, ServiceDown, loadCache, loadPrefs, Price, priceOf, savePrefs,
   FUELS, type Fuel, type Hours, type HistoryPoint, type Prefs, type Station,
 } from './lib/api';
 
@@ -28,7 +28,7 @@ export default function App() {
 
 function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: () => void }) {
   const [cache, setCache] = useState(() => loadCache(prefs));
-  const [offline, setOffline] = useState(false);
+  const [offline, setOffline] = useState<boolean | 'down'>(false);
   const [limitedUntil, setLimitedUntil] = useState<number | null>(null);
   const [history, setHistory] = useState<HistoryPoint[] | null>(null);
   // Where the user is now. The preferred station may be elsewhere (picked by address in setup), so the nearby list
@@ -58,7 +58,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
     if (!force && c && c.key === keyOf(q) && Date.now() - c.at < CACHE_TTL_MS) return;
     setLoading(true);
     try { setCache(await fetchStations(q)); setOffline(false); setLimitedUntil(null); }
-    catch (e) { if (e instanceof RateLimited) setLimitedUntil(e.until); else setOffline(true); }
+    catch (e) { if (e instanceof RateLimited) setLimitedUntil(e.until); else setOffline(e instanceof ServiceDown ? 'down' : true); }
     finally { setLoading(false); }
   }, [base.lat, base.lng, prefs.stationId]);
   // Keep "x min ago" current while the app stays open.
@@ -104,7 +104,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
         <h1 className="top-place mono">{prefs.label}</h1>
         <SettingsButton prefs={prefs} stationName={pref ? stationLabel(pref) : ''} onChange={onChange} onSetup={onSetup} />
       </header>
-      {offline && <p className="notice static">Offline — showing saved prices</p>}
+      {offline && <p className="notice static">{offline === 'down' ? 'Price service unavailable' : 'Offline'} — showing saved prices</p>}
       {!data && !offline && !limitedUntil && <Loading />}
       {!data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
