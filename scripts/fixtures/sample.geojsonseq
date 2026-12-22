@@ -1,0 +1,10 @@
+{"type":"Feature","id":"n1","properties":{"amenity":"fuel","brand":"Aral"},"geometry":{"type":"Point","coordinates":[11.55,48.15]}}
+{"type":"Feature","id":"n2","properties":{"shop":"convenience","name":"REWE To Go"},"geometry":{"type":"Point","coordinates":[11.55,48.15027]}}
+{"type":"Feature","id":"n3","properties":{"amenity":"car_wash"},"geometry":{"type":"Point","coordinates":[11.55,48.1509]}}
+{"type":"Feature","id":"w10","properties":{"amenity":"fuel","brand":"Shell","toilets":"yes"},"geometry":{"type":"Polygon","coordinates":[[[11.59,48.19],[11.61,48.19],[11.61,48.21],[11.59,48.21],[11.59,48.19]]]}}
+{"type":"Feature","id":"n4","properties":{"amenity":"cafe"},"geometry":{"type":"Point","coordinates":[11.6,48.20018]}}
+{"type":"Feature","id":"n5","properties":{"amenity":"fuel","brand":"Esso"},"geometry":{"type":"Point","coordinates":[11.7,48.1]}}
+{"type":"Feature","id":"n6","properties":{"shop":"bakery","name":"Bäcker Muster"},"geometry":{"type":"Point","coordinates":[11.7,48.1045]}}
+{"type":"Feature","id":"n7","properties":{"amenity":"fuel","brand":"Total","car_wash":"yes"},"geometry":{"type":"Point","coordinates":[6.96,50.94]}}
+{"type":"Feature","id":"n8","properties":{"amenity":"fuel","brand":"Jet"},"geometry":{"type":"Point","coordinates":[11.58,48.13]}}
+{"type":"Feature","id":"n99","properties":{"amenity":"fuel"

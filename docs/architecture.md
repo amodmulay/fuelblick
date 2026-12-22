@@ -8,6 +8,8 @@ directly is OpenStreetMap Nominatim, to turn a typed address into coordinates du
 the trend history are kept on the phone in `localStorage`; the only server-side database is Supabase, and it holds
 analytics only, never prices.
 
+`/api/amenities` reads OSM-derived rows from `station_amenities`; no upstream call.
+
 ![Overview](architecture.svg)
 
 ## 1. Overview

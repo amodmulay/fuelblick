@@ -8,7 +8,10 @@
     "dev": "vite",
     "build": "node scripts/gen-icons.mjs && tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "amenities:extract": "bash scripts/amenities-extract.sh",
+    "amenities:build": "node scripts/import-amenities.mjs data/amenities.geojsonseq data/sql",
+    "amenities:fixture": "node scripts/import-amenities.mjs scripts/fixtures/sample.geojsonseq data/sql-fixture"
   },
   "dependencies": {
     "@fontsource/literata": "^5.3.0",
