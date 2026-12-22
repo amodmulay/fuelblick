@@ -128,11 +128,10 @@ npm run build
 
 - Hosting: Vercel project `tanken`.
 - Production: https://tanken-plum.vercel.app
-- Deployment is manual; the Vercel project is not connected to Git.
-- Preview: `npx vercel@latest deploy`
-- Production: `npx vercel@latest deploy --prod`
-
-See `docs/DEPLOYMENT.md` for deployment and database administration details.
+- Connected to GitHub (`amodmulay/fuelblick`): every push/merge to `main` deploys to production automatically; other branches get preview deployments.
+  So `git push` to `main` IS a production deploy. Never run `vercel deploy --prod` and never push to `main` without the user's go-ahead.
+- Supabase migrations are not part of the deploy; apply them manually (see Analytics & Administration) before pushing code that needs them.
+- Only the `tanken` project may exist. A duplicate `fuelblick` project also builds every push; it should be deleted in the Vercel dashboard.
 
 ## Roadmap
 
