@@ -1,4 +1,5 @@
 import { API_URL, NOMINATIM_URL } from './config';
+import { reportError } from './errlog';
 
 export type Fuel = 'e5' | 'e10' | 'diesel';
 export const FUELS: { id: Fuel; label: string }[] = [
@@ -46,7 +47,11 @@ async function getJson<T>(qs: string): Promise<T> {
   const r = await fetch(`${API_URL}?${qs}`);
   if (r.status === 429) throw new RateLimited(Date.now() + (Number(r.headers.get('Retry-After')) || 60) * 1000);
   if (r.status === 503) throw new ServiceDown();
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) {
+    const e = new Error(`HTTP ${r.status}`);
+    reportError(qs.startsWith('id=') ? 'api:station' : 'api:area', e); // the message holds only the status, never the query
+    throw e;
+  }
   return r.json() as Promise<T>;
 }
 

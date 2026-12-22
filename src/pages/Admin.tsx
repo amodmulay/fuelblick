@@ -207,7 +207,11 @@ function Dashboard() {
       <Upstream nonce={nonce} />
     </Section>
 
-    <Section n={9} title="Summary" accent={8}>
+    <Section n={9} title="Errors" accent={5}>
+      <Errors nonce={nonce} />
+    </Section>
+
+    <Section n={10} title="Summary" accent={8}>
       <Summary data={data} days={days} inc={inc} />
     </Section>
   </>);
@@ -230,6 +234,56 @@ function Upstream({ nonce }: { nonce: number }) {
       </div>
       {u.d30 > 0 && <LineChart title="Tankerkönig calls per day, last 30 days" labels={u.daily.map((x) => x.day)} series={[{ name: 'calls', values: u.daily.map((x) => x.calls) }]} />}
       <p className="muted small">Area lists {fmtInt(u.list30)} · single stations {fmtInt(u.detail30)} (30 days). Days in German time. CDN cache hits are not counted, because they never reach Tankerkönig.</p>
+    </>)}</Load>
+  );
+}
+
+type ErrRow = {
+  source: 'client' | 'server'; area: string; message: string; stack: string | null; count: number; first_seen: string; last_seen: string;
+  last_path: string | null; last_build: string | null; last_device: string | null; last_os: string | null; last_browser: string | null;
+};
+type Errs = { distinct: number; day: number; client: number; server: number; total: number; rows: ErrRow[] };
+const fmtWhen = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+/** Errors from the app (/api/log-error) and from the API functions, one entry per distinct error. Independent of the range picker. */
+function Errors({ nonce }: { nonce: number }) {
+  const [r, setR] = useState<R<Errs>>({ status: 'loading' });
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    setR({ status: 'loading' });
+    void sb!.rpc('admin_errors').then(({ data, error }) =>
+      setR(error ? { status: isMissingFn(error) ? 'missing' : 'error', error: error.message } : { status: 'ok', data: data as Errs }));
+  }, [nonce, again]);
+  const clear = async () => {
+    if (!window.confirm('Delete all logged errors?')) return;
+    const { error } = await sb!.rpc('admin_clear_errors');
+    if (error) setR({ status: 'error', error: error.message }); else setAgain((n) => n + 1);
+  };
+  return (
+    <Load r={r} m={9}>{(e) => (<>
+      <div className="tiles">
+        <Tile label="Distinct errors" v={fmtInt(e.distinct)} /><Tile label="Seen last 24 h" v={fmtInt(e.day)} hint="distinct errors with an occurrence in the last 24 hours" />
+        <Tile label="From the app" v={fmtInt(e.client)} /><Tile label="From the server" v={fmtInt(e.server)} />
+      </div>
+      {e.rows.length === 0 ? <p className="muted small">No errors logged.</p> : (<>
+        <div>
+          {e.rows.map((x) => (
+            <details key={`${x.source}|${x.area}|${x.message}`} className="err">
+              <summary>
+                <span className="mono small">{fmtWhen(x.last_seen)}</span> · {x.source === 'client' ? 'app' : 'server'} · {x.area} · ×{fmtInt(x.count)}
+                <br />{x.message}
+              </summary>
+              <pre className="summary">{[
+                `First seen ${fmtWhen(x.first_seen)}, last ${fmtWhen(x.last_seen)}, ${fmtInt(x.count)}×`,
+                [x.last_path && `page ${x.last_path}`, x.last_build && `build ${x.last_build}`,
+                  [x.last_device, x.last_os, x.last_browser].filter(Boolean).join(' / ')].filter(Boolean).join(' · '),
+                x.stack ?? '(no stack)',
+              ].filter(Boolean).join('\n')}</pre>
+            </details>
+          ))}
+        </div>
+        <p className="muted small">Latest 100 distinct errors. Counts are approximate: the same error is written at most every 30 s per server instance.
+          Kept 90 days, no IP, no user ID. <button className="btn" onClick={() => void clear()}>Clear all</button></p>
+      </>)}
     </>)}</Load>
   );
 }

@@ -60,6 +60,9 @@ Preferred model allocation:
 - `supabase/migrations/`: Database migrations.
 - `src/pages/Admin.tsx` and `src/pages/admin/`: Admin interface.
 - `src/pages/Privacy.tsx`: Privacy information.
+- Error log (migration 0009, shown in /admin section 9): `src/lib/errlog.ts` (`reportError`, global handlers) → `api/log-error.ts`
+  (known areas only; keep `AREAS` in sync with `ErrorArea`); API functions call `logServerError` from `api/_lib/errlog.ts`.
+  Never put typed text or coordinates in an error message. Module-load crashes can only be seen in the Vercel runtime logs.
 
 Whenever adding a `track()` event, update BOTH the privacy documentation and the server-side ingest allowlist.
 

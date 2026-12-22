@@ -55,13 +55,20 @@ export default function Privacy() {
       <p>Our server adds country, region and city as estimated by Vercel from the connection, plus device type, operating system and browser
         family. We never store your IP address, your coordinates or anything you type. Events are stored with Supabase Inc. in Frankfurt (EU)
         and raw events are deleted after 13 months. No third-party analytics or advertising trackers are used, and data is not sold.</p>
+      <h3>Error reports (both levels)</h3>
+      <p>If the app or our servers hit an error, we store a technical error report so we can fix it: the error text, where it happened
+        (page path and app version), your device type, operating system and browser family, and the time. No ID is created or stored on
+        your device, and we never store your IP address, your coordinates or anything you type. Web addresses inside the error text are
+        stored without their query part. Identical errors are merged into one entry with a counter. These reports are stored with
+        Supabase Inc. in Frankfurt (EU) and deleted after 90 days. Legal basis: Art. 6 (1) (f) GDPR; our legitimate interest is keeping the
+        service working and secure. You can object at any time (section 8).</p>
 
       <h2>6. Recipients and transfers</h2>
       <p>Vercel Inc. (hosting) and Supabase Inc. (database) process data on our behalf under data processing agreements. Both are US
         companies; transfers to the USA are based on the EU-US Data Privacy Framework and/or EU standard contractual clauses.</p>
 
       <h2>7. Retention</h2>
-      <p>Statistics: 13 months, then deleted automatically. Server logs: as kept by Vercel, typically a few days. Data on your device: until
+      <p>Statistics: 13 months, then deleted automatically. Error reports: 90 days. Server logs: as kept by Vercel, typically a few days. Data on your device: until
         you delete it.</p>
 
       <h2>8. Your rights</h2>

@@ -12,6 +12,7 @@
 //    prices.php, batching up to 10 recently wanted stale stations into one call (detail.php is not for polling).
 // 5. Vercel CDN in front (keyed on the canonical URL only), plus a per-IP limiter so one client can't take every token.
 import { createHmac } from 'node:crypto';
+import { logServerError } from './_lib/errlog.js';
 import { sb, sbConf } from './_lib/sb.js';
 import { API, logCall, takeToken } from './_lib/upstream.js';
 
@@ -101,7 +102,7 @@ async function area(req: Request, lat: number, lng: number, key: string) {
         await putRows([row]).catch(() => {});
       }
     }
-    if (!row) return wait ? tooMany(wait) : json({ error: 'upstream' }, 502);
+    if (!row) return wait ? tooMany(wait) : await upstreamFailed();
   }
   const stations = (row.body as any[])
     .map((s) => ({ ...s, dist: Math.round(km(lat, lng, s.lat, s.lng) * 10) / 10 }))
@@ -149,13 +150,22 @@ async function one(req: Request, id: string, key: string) {
       }
     }
   }
-  if (!row) return wait ? tooMany(wait) : json({ error: 'upstream' }, 502);
+  if (!row) return wait ? tooMany(wait) : await upstreamFailed();
   return json({ station: row.body }, 200, cdnFor(row));
+}
+
+/** Tankerkönig returned nothing and no cached copy exists: record it (shown in /admin) and answer 502. */
+async function upstreamFailed() {
+  await logServerError('api/fuel upstream', new Error('Tankerkönig returned no data and no cached copy exists'));
+  return json({ error: 'upstream' }, 502);
 }
 
 export async function GET(req: Request) {
   const key = process.env.TANKERKOENIG_API_KEY;
-  if (!key || !sbConf()) return json({ error: 'not configured' }, 500);
+  if (!key || !sbConf()) {
+    await logServerError('api/fuel', new Error(`not configured: ${!key ? 'TANKERKOENIG_API_KEY' : 'Supabase'} missing`));
+    return json({ error: 'not configured' }, 500);
+  }
   const u = new URL(req.url);
 
   // Cache-busting guard: only `?id=<lowercase uuid>` or `?lat=<x.xx>&lng=<x.xx>` (0.05° grid, Germany); else 400.
@@ -178,7 +188,7 @@ export async function GET(req: Request) {
   } catch (e) {
     // Supabase unreachable or not set up (e.g. migration 0008 missing): fail closed, no upstream call without the
     // global budget. 503, not 429, and logged, so an outage is visible instead of looking like a busy minute.
-    console.error('[fuel] cache/gate unavailable:', e instanceof Error ? e.message : e);
+    await logServerError('api/fuel', e); // Vercel log + error table (best effort: the table may be what is unreachable)
     const r = json({ error: 'unavailable', retryAfter: 60 }, 503);
     r.headers.set('Retry-After', '60');
     return r;

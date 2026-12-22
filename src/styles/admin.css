@@ -40,3 +40,8 @@
 .tbl td + td, .tbl th + th { text-align: right; }
 .small-seg button { min-height: 32px; font-size: 0.8rem; padding: 0.25rem 0.6rem; }
 .summary { white-space: pre-wrap; font-family: inherit; font-size: 0.9rem; border: 1px solid var(--rule); padding: 0.8rem; margin: 0; }
+
+/* Error log (section 9) */
+.err { border-bottom: 1px solid var(--rule); padding: 0.45rem 0; }
+.err summary { cursor: pointer; overflow-wrap: anywhere; font-size: 0.9rem; }
+.err pre { margin: 0.4rem 0 0; font-size: 0.8rem; overflow-x: auto; }

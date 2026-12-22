@@ -10,6 +10,8 @@ import App from './App';
 import { Mascot } from './components/Loading';
 import Splash from './components/Splash';
 import { setRegistration } from './lib/updater';
+import ErrorBoundary from './components/ErrorBoundary';
+import { installErrorHandlers } from './lib/errlog';
 import { applyTheme, loadTheme } from './lib/theme';
 import { isStandalone, startAnalytics, track } from './lib/analytics';
 
@@ -47,6 +49,7 @@ if (path === '/') {
   track('app_open', { mode: isStandalone() ? 'standalone' : 'browser' });
 }
 
+installErrorHandlers();
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><Suspense fallback={<main className="screen splash"><Mascot className="mascot-bounce" /></main>}>{page}</Suspense></StrictMode>,
+  <StrictMode><ErrorBoundary><Suspense fallback={<main className="screen splash"><Mascot className="mascot-bounce" /></main>}>{page}</Suspense></ErrorBoundary></StrictMode>,
 );

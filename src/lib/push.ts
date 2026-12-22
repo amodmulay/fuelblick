@@ -1,6 +1,7 @@
 // Price-drop notifications (Web Push). The server (api/push-check.ts) checks the preferred station's price and pushes
 // when it falls, up to the daily limit the user picks in Settings. This file only manages the browser subscription and the on/off flag.
 import type { Prefs } from './api';
+import { reportError } from './errlog';
 
 const ON = 'tanken.push', TEST_ON = 'tanken.pushTestOn', PER_DAY = 'tanken.pushPerDay';
 
@@ -22,7 +23,12 @@ const b64 = (s: string) => {
 };
 const post = (body: unknown) =>
   fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-    .then((r) => { if (!r.ok) throw new Error(String(r.status)); });
+    .then((r) => {
+      if (!r.ok) {
+        if (r.status >= 500) reportError('api:push', new Error(`HTTP ${r.status}`));
+        throw new Error(String(r.status));
+      }
+    });
 
 async function send(sub: PushSubscription, p: Prefs, name: string) {
   await post({ action: 'subscribe', sub: sub.toJSON(), stationId: p.stationId, fuel: p.fuel, name, perDay: loadPerDay(), test: testEveryMinOn() });

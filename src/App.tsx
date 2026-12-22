@@ -7,6 +7,7 @@ import Setup from './components/Setup';
 import ConsentGate, { needsConsent } from './components/Consent';
 import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
+import { isNetworkError, reportError } from './lib/errlog';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, setTestEvery, syncPush, testEveryMinOn } from './lib/push';
 import {
@@ -58,7 +59,14 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
     if (!force && c && c.key === keyOf(q) && Date.now() - c.at < CACHE_TTL_MS) return;
     setLoading(true);
     try { setCache(await fetchStations(q)); setOffline(false); setLimitedUntil(null); }
-    catch (e) { if (e instanceof RateLimited) setLimitedUntil(e.until); else setOffline(e instanceof ServiceDown ? 'down' : true); }
+    catch (e) {
+      if (e instanceof RateLimited) setLimitedUntil(e.until);
+      else {
+        setOffline(e instanceof ServiceDown ? 'down' : true);
+        // HTTP errors are reported in getJson and a dropped connection is not a bug; anything else (bad JSON, a code error) is.
+        if (!(e instanceof ServiceDown) && !isNetworkError(e) && !/^HTTP \d+$/.test(e instanceof Error ? e.message : '')) reportError('refresh', e);
+      }
+    }
     finally { setLoading(false); }
   }, [base.lat, base.lng, prefs.stationId]);
   // Keep "x min ago" current while the app stays open.

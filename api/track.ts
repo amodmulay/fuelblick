@@ -1,5 +1,6 @@
 // Analytics ingest. Only this function writes events, using the Supabase service role key (server-side env only).
 // If SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set, it accepts and discards everything.
+import { logServerError } from './_lib/errlog.js';
 import { handleTrack, MIN_KEY, rateLimiter, type Row } from './_lib/ingest.js';
 
 // 30 batches/min per device id; minimum-level batches have no id, so they share one bigger bucket per instance.
@@ -18,7 +19,11 @@ export async function POST(req: Request) {
         headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
         body: JSON.stringify(rows),
       });
-      if (!r.ok) throw new Error(`insert ${r.status}`);
+      if (!r.ok) {
+        const e = new Error(`insert ${r.status}`);
+        await logServerError('api/track', e); // the client keeps the batch and retries; this makes the failure visible in /admin
+        throw e;
+      }
     },
     // Keep a user_id only if Supabase confirms the token belongs to a signed-in user.
     verifyUser: async (token: string) => {

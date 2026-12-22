@@ -41,6 +41,7 @@ export default function ConsentGate({ onDone }: { onDone: () => void }) {
         </div>
 
         <p className="muted small">Both levels: country, region and city as estimated by our host, plus device type, system and browser.
+          If something breaks, a technical error report (error text and page, no ID) is stored too.
           Never your IP address, coordinates or anything you type. Data is stored in the EU and deleted after 13 months; advertisers only
           see totals. You can switch levels or withdraw consent any time in settings.</p>
         <p className="small"><a href="/privacy">Privacy policy</a> · <a href="/impressum">Impressum</a></p>
