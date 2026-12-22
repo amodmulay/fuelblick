@@ -21,7 +21,7 @@ const json = (body: unknown, cdn = false, status = 200) => new Response(JSON.str
 });
 const GOOD = (anchors: Anchor[], at: string) => json({ anchors, at }, true);
 
-/** Overpass: fuel stations within 7.5 km, plus shops/amenities within 60 m of them. Tested once against a live point. */
+/** Overpass: fuel stations within 4 km (nodes and ways only, to keep it light), plus shops/amenities within 60 m of them. */
 const overpassQuery =(lat: string, lng: string) =>
   `[out:json][timeout:25];(nw["amenity"="fuel"](around:4000,${lat},${lng});)->.f;`
   + '(.f;nw["shop"](around.f:60);nw["amenity"~"^(car_wash|cafe|toilets|charging_station|restaurant|fast_food)$"](around.f:60););out center tags;';
