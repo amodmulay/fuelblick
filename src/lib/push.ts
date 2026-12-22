@@ -3,7 +3,7 @@
 import type { Prefs } from './api';
 import { reportError } from './errlog';
 
-const ON = 'tanken.push', TEST_ON = 'tanken.pushTestOn', PER_DAY = 'tanken.pushPerDay';
+const ON = 'tanken.push', PER_DAY = 'tanken.pushPerDay';
 
 /** Choices for "notifications per day" in Settings (must match PER_DAY in api/push.ts). */
 export const PER_DAY_OPTIONS = [1, 3, 5, 10];
@@ -13,9 +13,6 @@ export const savePerDay = (n: number) => localStorage.setItem(PER_DAY, String(n)
 export const pushSupported = () =>
   typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 export const pushOn = () => localStorage.getItem(ON) === '1' && pushSupported() && Notification.permission === 'granted';
-
-/** Settings switch "notify every minute" (test mode, capped server-side). Off by default. */
-export const testEveryMinOn = () => localStorage.getItem(TEST_ON) === '1';
 
 const b64 = (s: string) => {
   const raw = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
@@ -31,7 +28,7 @@ const post = (body: unknown) =>
     });
 
 async function send(sub: PushSubscription, p: Prefs, name: string) {
-  await post({ action: 'subscribe', sub: sub.toJSON(), stationId: p.stationId, fuel: p.fuel, name, perDay: loadPerDay(), test: testEveryMinOn() });
+  await post({ action: 'subscribe', sub: sub.toJSON(), stationId: p.stationId, fuel: p.fuel, name, perDay: loadPerDay() });
 }
 
 /** Asks for permission, subscribes and registers the preferred station. Throws a user-readable message on failure. */
@@ -47,22 +44,9 @@ export async function enablePush(p: Prefs, name: string) {
   localStorage.setItem(ON, '1');
 }
 
-/** Turns the every-minute test mode on or off for the current subscription. Throws a readable message on failure. */
-export async function setTestEvery(on: boolean, p: Prefs, name: string) {
-  const sub = pushSupported() ? await (await navigator.serviceWorker.ready).pushManager.getSubscription() : null;
-  if (!sub) throw new Error('Turn notifications on first.');
-  if (on) localStorage.setItem(TEST_ON, '1'); else localStorage.removeItem(TEST_ON);
-  await send(sub, p, name).catch((e: unknown) => {
-    if (on) localStorage.removeItem(TEST_ON); else localStorage.setItem(TEST_ON, '1');
-    throw new Error(e instanceof Error && e.message === '409'
-      ? 'Test mode is full (5 devices). Turn it off on another device first.'
-      : 'Could not change the test mode. Try again later.');
-  });
-}
-
 export async function disablePush() {
   localStorage.removeItem(ON);
-  localStorage.removeItem(TEST_ON);
+  localStorage.removeItem('tanken.pushTestOn'); // key of the removed every-minute test switch
   const sub = pushSupported() ? await (await navigator.serviceWorker.ready).pushManager.getSubscription() : null;
   if (!sub) return;
   await post({ action: 'unsubscribe', sub: { endpoint: sub.endpoint } }).catch(() => {});

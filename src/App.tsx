@@ -9,7 +9,7 @@ import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
 import { isNetworkError, reportError } from './lib/errlog';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
-import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, setTestEvery, syncPush, testEveryMinOn } from './lib/push';
+import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, syncPush } from './lib/push';
 import {
   ago, address, fetchHours, keyOf, OpeningHours, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, RateLimited, ServiceDown, loadCache, loadPrefs, Price, priceOf, savePrefs,
   FUELS, type Fuel, type Hours, type HistoryPoint, type Prefs, type Station,
@@ -196,12 +196,6 @@ function SettingsButton({ prefs, stationName, onChange, onSetup }: { prefs: Pref
   const [pushErr, setPushErr] = useState('');
   const [perDay, setPerDay] = useState(loadPerDay);
   const pickPerDay = (n: number) => { savePerDay(n); setPerDay(n); void syncPush(prefs, stationName); };
-  const [testEvery, setTestEveryState] = useState(testEveryMinOn);
-  const setTest = async (on: boolean) => {
-    setPushErr('');
-    try { await setTestEvery(on, prefs, stationName); setTestEveryState(on); }
-    catch (e) { setPushErr(e instanceof Error ? e.message : 'Could not change the test mode.'); }
-  };
   const setNotify = async (on: boolean) => {
     if (on === push) return;
     setPushErr('');
@@ -234,11 +228,6 @@ function SettingsButton({ prefs, stationName, onChange, onSetup }: { prefs: Pref
             <div className="label sheet-gap">Notifications per day · preferred station</div>
             <div className="seg big" role="group" aria-label="Notifications per day">
               {PER_DAY_OPTIONS.map((n) => <button key={n} aria-pressed={perDay === n} onClick={() => pickPerDay(n)}>{n}</button>)}
-            </div>
-            <div className="label sheet-gap">Test · notify every minute</div>
-            <div className="seg big" role="group" aria-label="Test notify every minute">
-              <button aria-pressed={testEvery} onClick={() => setTest(true)}>On</button>
-              <button aria-pressed={!testEvery} onClick={() => setTest(false)}>Off</button>
             </div>
           </>)}
           {analyticsEnabled() && (<>

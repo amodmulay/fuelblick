@@ -8,7 +8,6 @@
 // Per subscription: a push is sent when the price falls below its baseline, the last push was ≥ MIN_GAP ago and the
 // user's daily limit (per_day, chosen in Settings; days in Europe/Berlin) is not used up.
 // The baseline follows the price up (so "drop" means below the recent level) and resets to the price after each push.
-// Test subscriptions (see api/push.ts) get a push on every run (every minute) with the last stored price: no upstream call.
 // web-push is CommonJS; under Node ESM (Vercel nodejs26.x) the default import is undefined, so unwrap .default when present.
 import * as webpushModule from 'web-push';
 const webpush: typeof import('web-push') = (webpushModule as any).default ?? webpushModule;
@@ -25,7 +24,7 @@ const json = (body: unknown, status = 200) =>
 const eur = (v: number) => v.toFixed(3).replace('.', ',') + ' €';
 
 type Sub = { endpoint: string; p256dh: string; auth: string; station_id: string; station_name: string; fuel: string;
-  test: boolean; baseline: number | null; notified_at: string | null; per_day: number; day: string | null; day_count: number;
+  baseline: number | null; notified_at: string | null; per_day: number; day: string | null; day_count: number;
   price: number | null; checked_at: string | null };
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -102,7 +101,7 @@ async function run(req: Request): Promise<Response> {
         const base = s.baseline === null ? null : Number(s.baseline);
         const used = s.day === today ? s.day_count : 0;
         const allowed = used < s.per_day && (!s.notified_at || now - Date.parse(s.notified_at) >= MIN_GAP_MS);
-        if (!s.test && base !== null && price < base && allowed) {
+        if (base !== null && price < base && allowed) {
           const diff = Math.round((price - base) * 100);
           if (await push(s, `${LABEL[s.fuel]}: ${eur(price)} (−${Math.abs(diff) || '<1'} ct)`)) {
             Object.assign(patch, { notified_at: nowIso, baseline: price, day: today, day_count: used + 1 });
@@ -113,11 +112,5 @@ async function run(req: Request): Promise<Response> {
     }));
   }
 
-  // 2. Test mode (remove later): every run (every minute), push the last stored price to test subscriptions.
-  //    Uses only the price saved by step 1, never an extra upstream call.
-  const tests: Sub[] = await sb('push_subs?test=is.true&price=not.is.null&select=*');
-  await Promise.all(tests.map((s) => push(s, `${LABEL[s.fuel]}: ${eur(Number(s.price))} · test, checked ${
-    s.checked_at ? new Date(s.checked_at).toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }) : '–'}`)));
-
-  return json({ ok: true, stations, tests: tests.length, sent, failed });
+  return json({ ok: true, stations, sent, failed });
 }

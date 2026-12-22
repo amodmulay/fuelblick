@@ -1,10 +1,8 @@
 // Price-drop push subscriptions. No Tankerkönig calls here: prices are checked by api/push-check.ts (cron).
 // GET            → { key } VAPID public key (env VAPID_PUBLIC_KEY) for PushManager.subscribe.
-// POST subscribe → upsert { sub, stationId, fuel, name, perDay, test? } into push_subs (migration 0007).
+// POST subscribe → upsert { sub, stationId, fuel, name, perDay } into push_subs (migration 0007).
 // POST unsubscribe → delete by endpoint.
-// Test mode (Settings switch, for everyone): a subscription with test=true gets a push every minute with the last
-// stored price (no Tankerkönig calls). At most TEST_MAX devices may be in test mode at once; more get 409.
-// To remove test mode before launch: delete TEST_MAX checks here, the test lines in push-check.ts, and the Settings switch.
+// The legacy `test` column (every-minute test mode, removed) is written as false, so old rows reset when their device next opens the app.
 import { createHmac } from 'node:crypto';
 import { logServerError } from './_lib/errlog.js';
 import { sb, sbConf } from './_lib/sb.js';
@@ -16,8 +14,6 @@ const PER_DAY = [1, 3, 5, 10];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-
-const TEST_MAX = 5;
 
 // Only real browser push services: the checker POSTs to the stored endpoint, so an arbitrary URL would make this
 // function call any host. Chrome/Edge/Android → FCM, Firefox → Mozilla, Edge/Windows → WNS, Safari/iOS → Apple.
@@ -68,17 +64,10 @@ export async function POST(req: Request) {
     // Upsert keeps baseline/notified_at of an existing row unless station or fuel changed (then the baseline restarts).
     const old: any[] = await sb(`push_subs?endpoint=eq.${encodeURIComponent(ep)}&select=station_id,fuel`);
     const same = old[0] && old[0].station_id === b.stationId && old[0].fuel === b.fuel;
-    // Test-mode cap: count other devices in test mode (this one excluded, so turning it off or re-sending always works).
-    let test = false;
-    if (b.test === true) {
-      const others: any[] = await sb(`push_subs?test=is.true&endpoint=neq.${encodeURIComponent(ep)}&select=endpoint`);
-      if (others.length >= TEST_MAX) return json({ error: 'test limit' }, 409);
-      test = true;
-    }
     await sb('push_subs?on_conflict=endpoint', {
       method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       body: JSON.stringify({
-        endpoint: ep, p256dh, auth, station_id: b.stationId, station_name: name, fuel: b.fuel, per_day: perDay, test,
+        endpoint: ep, p256dh, auth, station_id: b.stationId, station_name: name, fuel: b.fuel, per_day: perDay, test: false,
         seen_at: new Date().toISOString(), ...(same ? {} : { baseline: null, checked_at: null }),
       }),
     });
