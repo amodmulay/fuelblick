@@ -116,7 +116,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
       {!data && !offline && !limitedUntil && <Loading />}
       {!data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
-      {data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
+      {data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} history={history} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
       {data && (<section className="block">
         <div className="label">Nearby · {here ? 'your location' : prefs.label}</div>
@@ -142,7 +142,15 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   );
 }
 
-function Hero({ s, fuel }: { s: Station; fuel: Fuel }) {
+/** Stock-style change vs. the previous different price seen on this device: ▲ red = rose, ▼ green = fell. */
+function Delta({ now, history, fuel }: { now: number | null; history: HistoryPoint[] | null; fuel: Fuel }) {
+  const prev = now == null ? undefined : [...(history ?? [])].reverse().map((h) => h[fuel]).find((v) => v != null && v !== now);
+  if (now == null || prev == null) return null;
+  const ct = Math.round(Math.abs(now - prev) * 100 * 10) / 10, up = now > prev;
+  return <span className={'delta mono ' + (up ? 'up' : 'down')} aria-label={`${up ? 'up' : 'down'} ${ct} cent`}>{up ? '▲' : '▼'} {String(ct).replace('.', ',')} ct</span>;
+}
+
+function Hero({ s, fuel, history }: { s: Station; fuel: Fuel; history: HistoryPoint[] | null }) {
   // Hours are fetched on first open when the station came from the area list (which has no hours).
   const [hours, setHours] = useState<Hours | null | undefined>(s.hours);
   const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => {
@@ -150,7 +158,7 @@ function Hero({ s, fuel }: { s: Station; fuel: Fuel }) {
   };
   return (
     <section className="hero">
-      <div className="hero-price"><Price v={priceOf(s, fuel)} /><span className="hero-eur">€</span></div>
+      <div className="hero-price"><Price v={priceOf(s, fuel)} /><span className="hero-eur">€</span><Delta now={priceOf(s, fuel)} history={history} fuel={fuel} /></div>
       <h2 className="hero-name">{s.brand || s.name}</h2>
       <div className="meta mono">
         <span><span className="muted">{fuelLabel(fuel)}</span></span>

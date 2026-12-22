@@ -80,6 +80,9 @@ h1, h2 { font-weight: 500; margin: 0; }
 .price sup { font-size: 0.6em; line-height: 0; position: relative; top: -0.15em; margin-left: 0.04em; }
 .hero { border: 1px solid var(--text); padding: 1rem 1.1rem 1.1rem; margin-bottom: 1.5rem; }
 .hero-price { font-size: 3.6rem; line-height: 1.1; font-weight: 500; margin: 0.1rem 0 0.4rem; }
+.delta { font-size: 0.9rem; margin-left: 0.6rem; white-space: nowrap; }
+.delta.up { color: #C0463A; } /* price rose: red */
+.delta.down { color: #4C9A5F; } /* price fell: green */
 .hero-eur { font-size: 1.2rem; margin-left: 0.4rem; color: var(--muted); }
 .hero-name { font-size: 1.2rem; }
 .hero-meta { margin-top: 0.6rem; }
