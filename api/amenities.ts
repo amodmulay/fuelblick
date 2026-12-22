@@ -23,8 +23,8 @@ const GOOD = (anchors: Anchor[], at: string) => json({ anchors, at }, true);
 
 /** Overpass: fuel stations within 7.5 km, plus shops/amenities within 60 m of them. Tested once against a live point. */
 const overpassQuery =(lat: string, lng: string) =>
-  `[out:json][timeout:20];(nwr["amenity"="fuel"](around:7500,${lat},${lng});)->.f;`
-  + '(.f;nwr["shop"](around.f:60);nwr["amenity"~"^(car_wash|cafe|toilets|charging_station|restaurant|fast_food)$"](around.f:60););out center tags;';
+  `[out:json][timeout:25];(nw["amenity"="fuel"](around:4000,${lat},${lng});)->.f;`
+  + '(.f;nw["shop"](around.f:60);nw["amenity"~"^(car_wash|cafe|toilets|charging_station|restaurant|fast_food)$"](around.f:60););out center tags;';
 
 async function fetchOverpass(lat: string, lng: string): Promise<Anchor[] | null> {
   // Try each public Overpass server in turn; log only host + status/cause (never coordinates).
@@ -34,7 +34,7 @@ async function fetchOverpass(lat: string, lng: string): Promise<Anchor[] | null>
         method: 'POST',
         headers: { 'User-Agent': UA, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ data: overpassQuery(lat, lng) }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(15000),
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j: any = await r.json();
