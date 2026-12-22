@@ -9,7 +9,9 @@
 // user's daily limit (per_day, chosen in Settings; days in Europe/Berlin) is not used up.
 // The baseline follows the price up (so "drop" means below the recent level) and resets to the price after each push.
 // Test subscriptions (see api/push.ts) get a push on every run (every minute) with the last stored price: no upstream call.
-import webpush from 'web-push';
+// web-push is CommonJS; under Node ESM (Vercel nodejs26.x) the default import is undefined, so unwrap .default when present.
+import * as webpushModule from 'web-push';
+const webpush: typeof import('web-push') = (webpushModule as any).default ?? webpushModule;
 import { sb, sbConf } from './_lib/sb.js';
 import { API, logCall, takeToken } from './_lib/upstream.js';
 // Minimum minutes between two price-drop pushes to one user (on top of their daily limit). Env PUSH_MIN_GAP_MIN, default 150.
