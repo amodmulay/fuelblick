@@ -6,7 +6,7 @@ import { sb, sbConf } from './_lib/sb.js';
 import { toAnchors, type Anchor, type OsmEl } from './_lib/amenities.js';
 
 const COORD = /^\d{1,2}\.\d{2}$/;
-const TTL_S = 7 * 86400, OVERPASS = 'https://overpass-api.de/api/interpreter';
+const TTL_S = 7 * 86400, OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const UA = 'fuelblick/1 (+https://tanken-plum.vercel.app)';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -27,20 +27,23 @@ const overpassQuery =(lat: string, lng: string) =>
   + '(.f;nwr["shop"](around.f:60);nwr["amenity"~"^(car_wash|cafe|toilets|charging_station|restaurant|fast_food)$"](around.f:60););out center tags;';
 
 async function fetchOverpass(lat: string, lng: string): Promise<Anchor[] | null> {
-  try {
-    const r = await fetch(OVERPASS, {
-      method: 'POST',
-      headers: { 'User-Agent': UA, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ data: overpassQuery(lat, lng) }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!r.ok) throw new Error(`overpass HTTP ${r.status}`);
-    const j: any = await r.json();
-    return toAnchors(Array.isArray(j?.elements) ? (j.elements as OsmEl[]) : []);
-  } catch (e) {
-    await logServerError('api/amenities', e);
-    return null;
+  // Try each public Overpass server in turn; log only host + status/cause (never coordinates).
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'User-Agent': UA, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ data: overpassQuery(lat, lng) }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j: any = await r.json();
+      return toAnchors(Array.isArray(j?.elements) ? (j.elements as OsmEl[]) : []);
+    } catch (e: any) {
+      await logServerError('api/amenities', new Error(`overpass ${new URL(url).hostname}: ${e?.cause?.code ?? e?.cause?.message ?? e?.message ?? 'unknown'}`));
+    }
   }
+  return null;
 }
 
 export async function GET(req: Request) {
