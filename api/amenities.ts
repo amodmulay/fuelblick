@@ -6,7 +6,7 @@ import { sb, sbConf } from './_lib/sb.js';
 import { toAnchors, type Anchor, type OsmEl } from './_lib/amenities.js';
 
 const COORD = /^\d{1,2}\.\d{2}$/;
-const TTL_S = 7 * 86400, OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const TTL_S = 7 * 86400, OVERPASS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const UA = 'fuelblick/1 (+https://tanken-plum.vercel.app)';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
