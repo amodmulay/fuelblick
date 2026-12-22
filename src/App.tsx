@@ -88,7 +88,14 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
 
   const data = cache?.data;
   const pref = data?.preferred ?? null;
-  const others = (data?.stations ?? []).filter((s) => s.id !== prefs.stationId);
+  const rest = (data?.stations ?? []).filter((s) => s.id !== prefs.stationId).sort((a, b) => a.dist - b.dist);
+  // Order: the 2 cheapest, then the closest station of the preferred brand, then the rest by distance.
+  const cheap2 = rest.filter((s) => priceOf(s, prefs.fuel) != null)
+    .sort((a, b) => priceOf(a, prefs.fuel)! - priceOf(b, prefs.fuel)! || a.dist - b.dist).slice(0, 2);
+  const brandKey = (pref?.brand || '').toLowerCase();
+  const sameBrand = brandKey ? rest.find((s) => !cheap2.includes(s) && (s.brand || '').toLowerCase() === brandKey) : undefined;
+  const top = sameBrand ? [...cheap2, sameBrand] : cheap2;
+  const others = [...top, ...rest.filter((s) => !top.includes(s))];
   const prices = others.map((s) => priceOf(s, prefs.fuel)).filter((v): v is number => v != null);
   const cheapest = prices.length ? Math.min(...prices) : null;
 
