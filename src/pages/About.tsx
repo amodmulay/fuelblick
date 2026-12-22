@@ -12,6 +12,7 @@ export default function About() {
         <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
         The data comes from the Markttransparenzstelle für Kraftstoffe of the Bundeskartellamt. Tanken only reformats it
         (rounding, sorting, distance) and does not change prices. All prices without guarantee; the price at the pump applies.</p>
+      <p>Amenity data: © OpenStreetMap contributors, ODbL.</p>
       <p>Place search: <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener noreferrer">Nominatim</a>,
         data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, ODbL.</p>
       <p>Font: Literata, SIL Open Font License, served from this site.</p>

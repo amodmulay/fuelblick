@@ -7,6 +7,7 @@ import Setup from './components/Setup';
 import ConsentGate, { needsConsent } from './components/Consent';
 import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
+import { fetchAmenities, tagsFor, type Anchor } from './lib/amenities';
 import { isNetworkError, reportError } from './lib/errlog';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, syncPush } from './lib/push';
@@ -32,6 +33,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   const [offline, setOffline] = useState<boolean | 'down'>(false);
   const [limitedUntil, setLimitedUntil] = useState<number | null>(null);
   const [history, setHistory] = useState<HistoryPoint[] | null>(null);
+  const [anchors, setAnchors] = useState<Anchor[]>([]);
   // Where the user is now. The preferred station may be elsewhere (picked by address in setup), so the nearby list
   // follows the device when location permission was already granted, and falls back to the saved place otherwise.
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
@@ -85,6 +87,9 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
     setHistory(null);
     fetchHistory(prefs.stationId).then(setHistory).catch(() => setHistory([]));
   }, [prefs.stationId, cache]);
+  // OSM amenities for the area (once per 0.05° cell per day; [] on any failure).
+  const loaded = !!cache;
+  useEffect(() => { if (loaded) void fetchAmenities(base.lat, base.lng).then(setAnchors); }, [base.lat, base.lng, loaded]);
 
   const data = cache?.data;
   const pref = data?.preferred ?? null;
@@ -123,12 +128,12 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
       {!data && !offline && !limitedUntil && <Loading />}
       {!data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
-      {data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} history={history} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
+      {data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} history={history} tags={tagsFor(pref, anchors)} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
       {data && (<section className="block">
         <div className="label">Nearby · {here ? 'your location' : prefs.label}</div>
         <ul className="list">
-          {others.map((s) => <Near key={s.id} s={s} fuel={prefs.fuel} best={cheapest != null && priceOf(s, prefs.fuel) === cheapest} />)}
+          {others.map((s) => <Near key={s.id} s={s} fuel={prefs.fuel} best={cheapest != null && priceOf(s, prefs.fuel) === cheapest} tags={tagsFor(s, anchors)} />)}
         </ul>
       </section>)}
 
@@ -157,7 +162,7 @@ function Delta({ now, history, fuel }: { now: number | null; history: HistoryPoi
   return <span className={'delta mono ' + (up ? 'up' : 'down')} aria-label={`${up ? 'up' : 'down'} ${ct} cent`}>{up ? '▲' : '▼'} {String(ct).replace('.', ',')} ct</span>;
 }
 
-function Hero({ s, fuel, history }: { s: Station; fuel: Fuel; history: HistoryPoint[] | null }) {
+function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: HistoryPoint[] | null; tags: string[] }) {
   // Hours are fetched on first open when the station came from the area list (which has no hours).
   const [hours, setHours] = useState<Hours | null | undefined>(s.hours);
   const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => {
@@ -174,6 +179,7 @@ function Hero({ s, fuel, history }: { s: Station; fuel: Fuel; history: HistoryPo
         <span><span className="muted">Upd</span> {ago(s.price_at)}</span>
       </div>
       <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}{address(s)}</div>
+      {tags.length > 0 && <span className="muted small mono">{tags.join(' · ')}</span>}
       <details className="more mono" onToggle={onToggle}><summary>Opening hours</summary><div className="hero-hours">{hours === undefined ? <span className="muted small">Loading…</span> : <OpeningHours h={hours} />}</div></details>
     </section>
   );
@@ -182,7 +188,7 @@ function Hero({ s, fuel, history }: { s: Station; fuel: Fuel; history: HistoryPo
 const OpenTag = ({ open }: { open: boolean }) => <span className={'tag' + (open ? ' open' : '')}>{open ? 'Open' : 'Closed'}</span>;
 
 /** Nearby row. Tap to show opening hours (fetched on demand, so the list itself costs no extra API calls). */
-function Near({ s, fuel, best }: { s: Station; fuel: Fuel; best: boolean }) {
+function Near({ s, fuel, best, tags }: { s: Station; fuel: Fuel; best: boolean; tags: string[] }) {
   const [open, setOpen] = useState(false);
   const [hours, setHours] = useState<Hours | null | undefined>(undefined);
   const toggle = () => {
@@ -194,6 +200,7 @@ function Near({ s, fuel, best }: { s: Station; fuel: Fuel; best: boolean }) {
       <button className="near-btn" aria-expanded={open} onClick={toggle}>
         <span className="srow-main"><b>{s.brand || s.name}</b>
           <span className="muted small">{address(s)}</span>
+          {tags.length > 0 && <span className="muted small mono">{tags.join(' · ')}</span>}
           <span className="small"><OpenTag open={s.is_open} /><span className="muted">{open ? 'hide hours' : 'opening hours'}</span></span></span>
         <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={priceOf(s, fuel)} /></span><span className="muted small">{dist(s.dist)}</span></span>
       </button>

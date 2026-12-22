@@ -20,7 +20,7 @@ type Cache = { key: string; at: number; data: FuelResponse };
 
 const PREFS = 'tanken-prefs', CACHE = 'tanken-cache';
 
-function read<T>(k: string): T | null {
+export function read<T>(k: string): T | null {
   try { return JSON.parse(localStorage.getItem(k) || 'null') as T | null; } catch { return null; }
 }
 export const loadPrefs = () => read<Prefs>(PREFS);
@@ -56,8 +56,8 @@ async function getJson<T>(qs: string): Promise<T> {
 }
 
 const CELL = 0.05;
-function snap(v: number) { return (Math.round(v / CELL) * CELL).toFixed(2); }
-function km(aLat: number, aLng: number, bLat: number, bLng: number) {
+export function snap(v: number) { return (Math.round(v / CELL) * CELL).toFixed(2); }
+export function km(aLat: number, aLng: number, bLat: number, bLng: number) {
   const r = Math.PI / 180, x = (bLng - aLng) * r * Math.cos(((aLat + bLat) / 2) * r), y = (bLat - aLat) * r;
   return Math.sqrt(x * x + y * y) * 6371;
 }

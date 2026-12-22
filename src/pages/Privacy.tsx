@@ -21,6 +21,7 @@ export default function Privacy() {
       <p>The app is hosted by Vercel Inc. (USA). When you open it, Vercel processes your IP address and technical request data to deliver
         the site and protect it from abuse, and keeps them in short-lived server logs. Prices are fetched through our own server from
         Tankerkönig; your location is first rounded to a grid of about 5 km and your IP address is not passed on.
+        Station amenities (such as shops or car washes) are fetched through our server from OpenStreetMap, using only that same rounded grid cell.
         To enforce a fair-use limit on price requests, a keyed hash of your IP address (not the address itself) is stored with
         Supabase Inc. in Frankfurt (EU) for at most one hour.
         Legal basis: Art. 6 (1) (b) and (f) GDPR (providing the service, secure operation).</p>
