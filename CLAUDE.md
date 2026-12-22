@@ -1,43 +1,136 @@
-# Tanken (repo: fuelblick)
+# Fuelblick (Tanken)
 
-Installable, offline-capable PWA showing German fuel prices: the user's preferred station on top, nearby stations below,
-and a trend chart area at the bottom. Same stack, look and concept as the Pāṭha PWA (github.com/amodmulay/patha).
+Installable, offline-capable PWA for German fuel prices.
 
-## Stack
-Vite + React + TypeScript + vite-plugin-pwa. No router, no state library. Matte e-ink look, no animations (src/styles/theme.css).
+The preferred fuel station appears first, followed by nearby stations and a price trend chart.
 
-## Layout
-- `api/fuel.ts` — Vercel function, the only client-facing place that talks to Tankerkönig. `?lat=&lng=` (must be snapped to 0.05°) →
-  stations in 7 km, cut from a shared 0.25°/25 km cell; `?id=<uuid>` → one station. Shared Supabase cache `fuel_cache`, served stale
-  when no token is free. Every upstream call (also `api/push-check.ts`) needs a token from `api/_lib/upstream.ts`: max 1/min app-wide.
-- `src/lib/api.tsx` — types, localStorage prefs/cache, fetch, on-device price history, Nominatim geocoding, price formatting.
-- `src/lib/config.ts` — API path and client cache TTL (60 s).
-- `src/App.tsx` — Home (hero card, nearby list, trend, settings sheet). `src/components/Setup.tsx` — 3-step onboarding.
-- `src/components/Chart.tsx` — fixed-height trend area.
-- Analytics: `src/lib/analytics.ts` (consent-gated tracker), `api/track.ts` + `api/_lib/` (ingest, Supabase service role),
-  `supabase/migrations/` (applied by hand in the SQL editor), `src/pages/Admin.tsx` + `src/pages/admin/` (/admin), `src/pages/Privacy.tsx`.
-  Keep the privacy page and the ingest allowlist in sync with every new `track()` call. `npm test` runs vitest. `scripts/gen-icons.mjs` — icons, generated at build time.
+Visual reference: Pāṭha PWA (github.com/amodmulay/patha).
 
-## Hard rules
-- **Never expose the Tankerkönig key.** It lives only in the Vercel env var `TANKERKOENIG_API_KEY` (Sensitive). Never put it in
-  code, `VITE_*` vars, the client bundle, logs, commits or chat. `.env*` files are git-ignored and denied to Claude.
-- **Respect Tankerkönig rate rules regardless of user count.** The client must only call our `/api/fuel`, never Tankerkönig directly.
-  Every upstream call must take a token (`takeToken()`, global 1 call/min, fails closed). Keep area requests grid-snapped and the caches.
-  Don't add per-user polling; client refetches only when its cache is older than 60 s.
-- Show the attribution "Preise: Tankerkönig (MTS-K), CC BY 4.0" (licence requirement). It lives on /about (src/pages/About.tsx),
-  linked from the home footer next to Impressum and Privacy; keep that link. Operator details: src/lib/legal.ts.
-- Service worker precaches the app shell only; never runtime-cache `/api`.
+## Stack & Design
+
+- Vite, React, TypeScript, vite-plugin-pwa.
+- No router or external state-management library.
+- Matte e-ink visual style.
+- No animations.
+- Theme definitions: `src/styles/theme.css`.
+
+Keep the implementation lightweight. Avoid unnecessary dependencies.
+
+## Working Principles
+
+- Be pragmatic and token-efficient.
+- Prefer small, focused changes over unnecessary refactoring.
+- Before implementing anything, inspect existing code and reuse existing components, utilities, patterns and abstractions where appropriate.
+- Do not introduce duplicate functionality or new abstractions when an existing implementation can be extended.
+- Don't introduce additional dependencies without a good reason.
+- Avoid unnecessary tests and checks.
+- Always run `npm run build` once after completing a change.
+- Run targeted tests when changing business logic, API behaviour, caching, rate limiting or security-sensitive code.
+- Follow existing project conventions.
+
+Preferred model allocation:
+- Opus: Complex architecture and reasoning.
+- Sonnet: Planning, task decomposition and review.
+- Haiku: Straightforward implementation.
+
+## Architecture
+
+### Backend
+
+- `api/fuel.ts` is the only client-facing endpoint for Tankerkönig.
+- `api/push-check.ts` also makes upstream requests.
+- All upstream requests MUST obtain a token through `api/_lib/upstream.ts`.
+- Global upstream rate limit: 1 request/minute, fail closed.
+- Area requests use a 0.05° grid snap, 7 km search radius and shared 0.25°/25 km cache cells.
+- Shared cache: Supabase `fuel_cache`.
+- Serve stale cached data when no upstream token is available.
+
+### Frontend
+
+- `src/lib/api.tsx`: API access, types, local preferences/cache, price history, geocoding and formatting.
+- `src/lib/config.ts`: API endpoint and client cache TTL (60 seconds).
+- `src/App.tsx`: Home screen, preferred station, nearby stations, trend and settings.
+- `src/components/Setup.tsx`: Three-step onboarding.
+- `src/components/Chart.tsx`: Fixed-height price trend chart.
+
+### Analytics & Administration
+
+- `src/lib/analytics.ts`: Consent-gated analytics.
+- `api/track.ts` and `api/_lib/`: Analytics ingestion.
+- `supabase/migrations/`: Database migrations.
+- `src/pages/Admin.tsx` and `src/pages/admin/`: Admin interface.
+- `src/pages/Privacy.tsx`: Privacy information.
+
+Whenever adding a `track()` event, update BOTH the privacy documentation and the server-side ingest allowlist.
+
+Migrations are currently applied manually through the Supabase SQL editor.
+
+### Other
+
+- `scripts/gen-icons.mjs`: Generates application icons during build.
+- `docs/PLAN.md`: Product roadmap.
+
+## Non-Negotiable Rules
+
+### API Security
+
+- NEVER expose the Tankerkönig API key.
+- The key exists only in Vercel environment variable `TANKERKOENIG_API_KEY` (Sensitive).
+- Never put it in source code, `VITE_*` variables, client bundles, logs, commits or chat.
+- Never access `.env*` files. They are git-ignored and denied to Claude.
+
+### Tankerkönig Rate Limiting
+
+- The frontend MUST only communicate with our `/api/fuel` endpoint.
+- Never call Tankerkönig directly from the browser.
+- Every upstream request must use `takeToken()` from `api/_lib/upstream.ts`.
+- Maintain the global limit of one upstream request per minute.
+- Fail closed if no token is available.
+- Preserve grid snapping and shared caching.
+- No per-user polling.
+- Client refetches only when cached data is older than 60 seconds.
+
+Do not weaken these protections to improve apparent responsiveness.
+
+### Licensing & Attribution
+
+Display the following attribution:
+
+"Preise: Tankerkönig (MTS-K), CC BY 4.0"
+
+- Location: `/about` (`src/pages/About.tsx`).
+- Keep the About link in the home footer alongside Impressum and Privacy.
+- Operator details: `src/lib/legal.ts`.
+
+### PWA Caching
+
+The service worker precaches the application shell only.
+
+NEVER runtime-cache `/api` endpoints.
 
 ## Commands
-`npm install`, `npm run dev` (proxies /api to production), `npx vercel dev` (local API, needs .env.local), `npm run build`.
 
-## Deploy
-Vercel project `tanken` (production: https://tanken-plum.vercel.app) is NOT connected to Git: deploy with `npx vercel@latest deploy`
-(preview) or `--prod`. Analytics DB: Supabase project `tanken` (ref `xlhvkmxivwmlotwystyr`, eu-central-1); apply migrations with
-`supabase db push --remote <pooler url>` (session pooler host `aws-0-eu-central-1`; DB password in `.env.local`).
+```bash
+npm install
+npm run dev
+npx vercel dev
+npm run build
+```
 
-## Working style (owner preference)
-Be token-lean and pragmatic: no unnecessary checks or tests; run `npm run build` once to verify a change.
+- `npm run dev`: Proxies API requests to production.
+- `npx vercel dev`: Runs local Vercel functions; requires local environment configuration.
+- `npm run build`: Production build verification.
+
+## Deployment
+
+- Hosting: Vercel project `tanken`.
+- Production: https://tanken-plum.vercel.app
+- Deployment is manual; the Vercel project is not connected to Git.
+- Preview: `npx vercel@latest deploy`
+- Production: `npx vercel@latest deploy --prod`
+
+See `docs/DEPLOYMENT.md` for deployment and database administration details.
 
 ## Roadmap
-See docs/PLAN.md.
+
+See `docs/PLAN.md`.
