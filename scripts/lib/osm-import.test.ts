@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildAnchorRows, tagsToAmenities, type OsmEl } from '../../api/_lib/amenities.ts';
-import { chunkSql, featureToEl, finishSql, toSqlRow } from './osm-import.mjs';
+import { chunkSql, featureToEl, finishSql, keepShop, toSqlRow } from './osm-import.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -124,5 +124,15 @@ describe('finishSql', () => {
     expect(sql).toContain('insert into public.amenities_meta');
     expect(sql).toContain('(1, now(), \'Geofabrik germany-latest\', 3)');
     expect(sql).toContain('on conflict (id) do update set');
+  });
+});
+
+describe('keepShop', () => {
+  it('keeps convenience shops, drops neighbours and the brand itself', () => {
+    expect(keepShop('REWE To Go', 'Aral')).toBe('REWE To Go');
+    expect(keepShop('Aral Shop', 'Aral')).toBe('Aral Shop');
+    expect(keepShop('Friseur Ali', 'Aral')).toBeNull();
+    expect(keepShop('Shell', 'Shell')).toBeNull();
+    expect(keepShop(undefined, 'Shell')).toBeNull();
   });
 });
