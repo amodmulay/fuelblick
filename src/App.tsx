@@ -39,7 +39,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   const [anchors, setAnchors] = useState<Anchor[]>([]);
   // Fuel or electricity (EV charging prices). A device setting of its own, so fuel prefs, push and stats are untouched.
   const [mode, setMode] = useState<Mode>(loadMode);
-  const pickMode = (m: Mode) => { saveMode(m); setMode(m); };
+  const pickMode = (m: Mode) => { if (m !== mode) track('mode_change', { to: m }); saveMode(m); setMode(m); };
   const ev = mode === 'ev';
   // Where the user is now. The preferred station may be elsewhere (picked by address in setup), so the nearby list
   // follows the device when location permission was already granted, and falls back to the saved place otherwise.
@@ -245,6 +245,7 @@ function SettingsButton({ prefs, mode, onMode, stationName, onChange, onSetup }:
             {FUELS.map((f) => <button key={f.id} aria-pressed={mode === 'fuel' && prefs.fuel === f.id} onClick={() => { onMode('fuel'); if (f.id !== prefs.fuel) { track('fuel_change', { from: prefs.fuel, to: f.id }); onChange({ ...prefs, fuel: f.id }); } }}>{f.label}</button>)}
             <button aria-pressed={mode === 'ev'} onClick={() => onMode('ev')}>Electricity</button>
           </div>
+          <p className="muted small">Electricity (EV charging prices) is experimental.</p>
           <div className="label sheet-gap">Appearance</div>
           <div className="seg big" role="group" aria-label="Appearance">
             {THEMES.map((t) => <button key={t.id} aria-pressed={theme === t.id} onClick={() => pickTheme(t.id)}>{t.label}</button>)}
