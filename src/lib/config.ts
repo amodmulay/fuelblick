@@ -1,3 +1,4 @@
 export const API_URL = '/api/fuel';
+export const AMENITIES_URL = '/api/amenities';
 export const CACHE_TTL_MS = 60_000;
 export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';

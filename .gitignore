@@ -5,3 +5,5 @@ dist
 tsconfig.tsbuildinfo
 supabase/.temp
 keys
+# Local OSM extracts for the amenities import (large, see docs/amenities.md)
+data/

@@ -160,3 +160,5 @@ h1, h2 { font-weight: 500; margin: 0; }
 @keyframes mascot-jump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
 .mascot-jump { animation: mascot-jump 2.4s ease-in-out infinite !important; }
 @media (prefers-reduced-motion: reduce) { .mascot-jump { animation: none !important; } }
+.amen { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; }
+.amen-i { display: inline-flex; align-items: center; gap: 0.25rem; }
