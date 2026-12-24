@@ -4,7 +4,7 @@
 `scripts/import-amenities.mjs` turns that into SQL files (one upsert per chunk, plus a finish file).
 The SQL goes into the Supabase table `station_amenities` (migration 0010), and `/api/amenities` only reads from it, with no upstream call.
 
-**Monthly refresh**
+**Monthly refresh** (the step-by-step runbook for an assistant is `docs/workflows/amenities-refresh.md`)
 1. `npm run amenities:extract` (needs Docker; downloads the Germany extract, several GB, the first time, then reuses `data/`).
 2. `npm run amenities:build` writes `data/sql/*.sql`.
 3. Run the files in filename order, `99_finish.sql` last. Paste each into the Supabase SQL editor, or ask the assistant to run them with `execute_sql`. Each file is under 1.5 MB.
