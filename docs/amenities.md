@@ -25,3 +25,7 @@ duty applies to a derived database that is published or shared. Whether to offer
 
 **Known limits.** OSM coverage varies by region. Relations are skipped. A REWE To Go is sometimes missing or tagged as a plain shop.
 Anchors are fuel elements. Amenities attach within 60 m, so a shop further away is not shown.
+
+**Fixing a wrong or missing amenity.** Fix it in OpenStreetMap (e.g. `car_wash=yes` on the fuel node, or an `amenity=car_wash` point within 60 m); the next monthly import picks it up.
+A direct `update public.station_amenities ...` shows up sooner (after the 24 h CDN cache) but is overwritten by the next import, so do both.
+Manual patches so far: `n9667060938` (Aral, Lochhausener Str. 229, München) + carwash.
