@@ -8,7 +8,7 @@ export type Overview = {
   min_opens?: number; full_opens?: number; min_price_views?: number;
 };
 export type Day = { day: string; users: number; sessions: number; price_views: number; new_users: number };
-export type Content = { id: string; label: string | null; views: number; users: number; picks: number };
+export type Content = { id: string; label: string | null; address?: string | null; views: number; users: number; picks: number };
 export type HourCell = { dow: number; hour: number; events: number; users: number };
 export type Cohort = { week: string; size: number; e1: number; r1: number; e7: number; r7: number; e30: number; r30: number };
 export type Step = { step: string; users: number };
@@ -103,7 +103,7 @@ export function toCsv(d: DashData): string {
   const add = (s: string, k: string, m: string, v: unknown) => rows.push([s, k, m, v]);
   if (d.overview) for (const [m, v] of Object.entries(d.overview)) add('overview', '', m, v);
   for (const x of d.daily ?? []) for (const m of ['users', 'sessions', 'price_views', 'new_users'] as const) add('daily', x.day, m, x[m]);
-  for (const x of d.content ?? []) { add('stations', x.id, 'label', x.label); add('stations', x.id, 'views', x.views); add('stations', x.id, 'users', x.users); add('stations', x.id, 'picks', x.picks); }
+  for (const x of d.content ?? []) { add('stations', x.id, 'label', x.label); add('stations', x.id, 'address', x.address ?? ''); add('stations', x.id, 'views', x.views); add('stations', x.id, 'users', x.users); add('stations', x.id, 'picks', x.picks); }
   for (const [g, list] of Object.entries(d.geo ?? {})) for (const x of list as KV[]) add(`geo_${g}`, x.k, 'users', x.users);
   for (const [g, list] of Object.entries(d.devices ?? {})) for (const x of list as KV[]) add(`devices_${g}`, x.k, 'users', x.users);
   for (const [g, list] of Object.entries(d.features ?? {})) for (const x of list as KV[]) { add(`features_${g}`, x.k, 'events', x.events); add(`features_${g}`, x.k, 'users', x.users); }

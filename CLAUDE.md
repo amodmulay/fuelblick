@@ -38,7 +38,7 @@ Preferred model allocation:
 ### Backend
 
 - `api/fuel.ts` is the only client-facing endpoint for Tankerkönig.
-- `api/push-check.ts` also makes upstream requests.
+- `api/push-check.ts` and `api/hours-backfill.ts` (cron, one `detail.php` per run, only in quiet moments; fills and monthly refreshes opening hours) also make upstream requests.
 - All upstream requests MUST obtain a token through `api/_lib/upstream.ts`.
 - Global upstream rate limit: 1 request/minute, fail closed.
 - Area requests use a 0.05° grid snap, 7 km search radius and shared 0.25°/25 km cache cells.

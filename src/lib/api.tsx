@@ -81,15 +81,15 @@ export async function fetchStations(p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>)
 }
 
 // Opening hours for any station, on demand (tap). Uses the same 5-min CDN-cached ?id= endpoint, and keeps
-// the result on the device for a day, since hours rarely change.
-const HOURS = 'tanken-hours', DAY = 864e5;
+// the result on the device for a month, since hours rarely change (the server re-reads them monthly too).
+const HOURS = 'tanken-hours', MONTH = 30 * 864e5;
 export async function fetchHours(id: string): Promise<Hours | null> {
   const all = read<Record<string, { at: number; h: Hours | null }>>(HOURS) ?? {};
   const hit = all[id];
-  if (hit && Date.now() - hit.at < DAY) return hit.h;
+  if (hit && Date.now() - hit.at < MONTH) return hit.h;
   const r = await getJson<{ station: Station }>(`id=${encodeURIComponent(id)}`);
   const h = r.station.hours ?? null;
-  for (const k of Object.keys(all)) if (Date.now() - all[k].at >= DAY) delete all[k];
+  for (const k of Object.keys(all)) if (Date.now() - all[k].at >= MONTH) delete all[k];
   all[id] = { at: Date.now(), h };
   localStorage.setItem(HOURS, JSON.stringify(all));
   return h;

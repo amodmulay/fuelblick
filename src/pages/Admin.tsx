@@ -149,8 +149,8 @@ function Dashboard() {
       <Load r={get<Content[]>('content')} m={2} empty={(c) => !c.length}>{(c) => (<>
         <Bars title="Price views by station" items={c.slice(0, 10).map((x) => ({ label: x.label ?? x.id.slice(0, 8), value: x.views }))} />
         <div className="table-wrap"><table className="tbl">
-          <thead><tr><th>Station</th><th>Views</th><th>Users</th><th>Picked</th></tr></thead>
-          <tbody>{c.map((x) => <tr key={x.id}><td>{x.label ?? x.id}</td><td>{fmtInt(x.views)}</td><td>{fmtInt(x.users)}</td><td>{fmtInt(x.picks)}</td></tr>)}</tbody>
+          <thead><tr><th>Station</th><th>Address</th><th>Views</th><th>Users</th><th>Picked</th></tr></thead>
+          <tbody>{c.map((x) => <tr key={x.id}><td>{x.label ?? x.id}</td><td>{x.address ?? '–'}</td><td>{fmtInt(x.views)}</td><td>{fmtInt(x.users)}</td><td>{fmtInt(x.picks)}</td></tr>)}</tbody>
         </table></div>
       </>)}</Load>
     </Section>

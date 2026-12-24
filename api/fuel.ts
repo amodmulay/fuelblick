@@ -8,15 +8,16 @@
 //    before gets a 429 with Retry-After (the client shows "try again at …").
 // 3. Big shared areas: one list.php call (rad 25 km) covers a whole 0.25° cell (~28 × 18 km); each request gets the
 //    stations within 7 km of its 0.05° point, cut from that cell's copy.
-// 4. Stations: detail.php only when a station is first seen (or its hours are > 7 days old). Price refreshes use
+// 4. Stations: detail.php only when a station is first seen (or its hours are > 30 days old). Price refreshes use
 //    prices.php, batching up to 10 recently wanted stale stations into one call (detail.php is not for polling).
 // 5. Vercel CDN in front (keyed on the canonical URL only), plus a per-IP limiter so one client can't take every token.
 import { createHmac } from 'node:crypto';
 import { logServerError } from './_lib/errlog.js';
 import { sb, sbConf } from './_lib/sb.js';
+import { HOURS_MAX_S, num, station } from './_lib/station.js';
 import { API, logCall, takeToken } from './_lib/upstream.js';
 
-const AREA = 0.25, AREA_RAD = 25, RAD = 7, FRESH_S = 300, HOURS_MAX_S = 7 * 86400, WANTED_S = 1800;
+const AREA = 0.25, AREA_RAD = 25, RAD = 7, FRESH_S = 300, WANTED_S = 1800;
 const RATE_MAX = 5, RATE_WINDOW_S = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const COORD = /^\d{1,2}\.\d{2}$/;
@@ -59,26 +60,11 @@ async function mayCall(req: Request) {
   return w || takeToken();
 }
 
-const num = (v: unknown) => (typeof v === 'number' ? v : null);
 const onGrid = (v: number, step: number) => Math.abs(v / step - Math.round(v / step)) < 1e-6;
 function km(aLat: number, aLng: number, bLat: number, bLng: number) {
   const r = Math.PI / 180, x = (bLng - aLng) * r * Math.cos(((aLat + bLat) / 2) * r), y = (bLat - aLat) * r;
   return Math.sqrt(x * x + y * y) * 6371;
 }
-const station = (s: any, at: string) => ({
-  id: s.id, name: s.name, brand: s.brand, street: s.street, house_number: s.houseNumber ?? '',
-  post_code: String(s.postCode ?? ''), place: s.place, lat: s.lat, lng: s.lng,
-  e5: num(s.e5), e10: num(s.e10), diesel: num(s.diesel), is_open: !!s.isOpen, price_at: at, dist: s.dist ?? 0,
-  // Opening hours only come from detail.php (single station), never from the area list.
-  ...(Array.isArray(s.openingTimes) ? {
-    hours: {
-      wholeDay: !!s.wholeDay,
-      times: s.openingTimes.map((t: any) => ({ text: String(t.text ?? ''), start: String(t.start ?? ''), end: String(t.end ?? '') })),
-      overrides: Array.isArray(s.overrides) ? s.overrides.map(String) : [],
-    },
-  } : {}),
-});
-
 const getRow = async (key: string): Promise<Row | null> =>
   ((await sb(`fuel_cache?key=eq.${key}&select=key,body,fetched_at`)) as Row[])[0] ?? null;
 // The requested row gets wanted_at = now; batched rows keep theirs (PostgREST bulk upserts need the same columns).
