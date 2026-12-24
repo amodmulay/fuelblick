@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_URL, NOMINATIM_URL } from './config';
 import { reportError } from './errlog';
 
@@ -94,6 +95,45 @@ export async function fetchHours(id: string): Promise<Hours | null> {
   return h;
 }
 const hm = (t: string) => t.slice(0, 5);
+
+type HoursState = { status: 'idle' | 'loading' | 'ok' | 'busy' | 'error'; hours?: Hours | null; until?: number };
+/** Opening hours for one station, loaded on demand. A failure is never shown as "no hours published": a busy server
+ * (429, one lookup a minute for everybody) is retried once after the wait it names, then by the Retry button. */
+export function useHours(id: string, initial?: Hours) {
+  const [st, set] = useState<HoursState>(initial ? { status: 'ok', hours: initial } : { status: 'idle' });
+  const running = useRef(false), autos = useRef(0), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const again = useRef<(manual: boolean) => void>(() => {});
+  const run = useCallback((manual: boolean) => {
+    if (running.current) return;
+    running.current = true;
+    clearTimeout(timer.current);
+    if (manual) autos.current = 0;
+    set({ status: 'loading' });
+    fetchHours(id).then((hours) => set({ status: 'ok', hours }), (e) => {
+      if (e instanceof RateLimited) {
+        set({ status: 'busy', until: e.until });
+        const wait = e.until - Date.now();
+        if (autos.current++ < 1 && wait <= 90_000) timer.current = setTimeout(() => again.current(false), Math.max(1000, wait) + 500);
+      } else set({ status: 'error' });
+    }).finally(() => { running.current = false; });
+  }, [id]);
+  again.current = run;
+  useEffect(() => () => clearTimeout(timer.current), []);
+  /** Start loading unless it is loaded or loading already. */
+  const load = useCallback(() => { if (st.status !== 'ok') run(true); }, [st.status, run]);
+  return { st, load, retry: () => run(true) };
+}
+
+export function HoursBody({ v }: { v: ReturnType<typeof useHours> }) {
+  const { st, retry } = v;
+  if (st.status === 'ok') return <OpeningHours h={st.hours} />;
+  if (st.status === 'busy' || st.status === 'error') {
+    const t = st.until ? new Date(st.until).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+    return <span className="small"><span className="muted">{st.status === 'busy' ? `Price service busy, retrying shortly (after ${t})` : 'Could not load opening hours'}</span>{' '}
+      <button className="btn box" onClick={retry}>Retry</button></span>;
+  }
+  return <span className="muted small">Loading…</span>;
+}
 export function OpeningHours({ h }: { h: Hours | null | undefined }) {
   if (!h) return <span className="muted small">No opening hours published</span>;
   if (h.wholeDay) return <span className="small">Open 24 hours</span>;

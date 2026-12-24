@@ -15,8 +15,8 @@ import { isNetworkError, reportError } from './lib/errlog';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, syncPush } from './lib/push';
 import {
-  ago, address, fetchHours, keyOf, OpeningHours, stationLabel, dist, fetchHistory, fetchStations, fuelLabel, RateLimited, ServiceDown, loadCache, loadPrefs, Price, priceOf, savePrefs,
-  FUELS, type Fuel, type Hours, type HistoryPoint, type Prefs, type Station,
+  ago, address, HoursBody, keyOf, stationLabel, useHours, dist, fetchHistory, fetchStations, fuelLabel, RateLimited, ServiceDown, loadCache, loadPrefs, Price, priceOf, savePrefs,
+  FUELS, type Fuel, type HistoryPoint, type Prefs, type Station,
 } from './lib/api';
 
 export default function App() {
@@ -172,10 +172,8 @@ function Delta({ now, history, fuel }: { now: number | null; history: HistoryPoi
 
 function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: HistoryPoint[] | null; tags: Tag[] }) {
   // Hours are fetched on first open when the station came from the area list (which has no hours).
-  const [hours, setHours] = useState<Hours | null | undefined>(s.hours);
-  const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => {
-    if (e.currentTarget.open && hours === undefined) fetchHours(s.id).then(setHours).catch(() => setHours(null));
-  };
+  const hours = useHours(s.id, s.hours);
+  const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => { if (e.currentTarget.open) hours.load(); };
   return (
     <section className="hero">
       <div className="hero-price"><Price v={priceOf(s, fuel)} /><span className="hero-eur">€</span><Delta now={priceOf(s, fuel)} history={history} fuel={fuel} /></div>
@@ -188,7 +186,7 @@ function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: His
       </div>
       <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}{address(s)}</div>
       <AmenityTags tags={tags} hero />
-      <details className="more mono" onToggle={onToggle}><summary>Opening hours</summary><div className="hero-hours">{hours === undefined ? <span className="muted small">Loading…</span> : <OpeningHours h={hours} />}</div></details>
+      <details className="more mono" onToggle={onToggle}><summary>Opening hours</summary><div className="hero-hours"><HoursBody v={hours} /></div></details>
     </section>
   );
 }
@@ -198,10 +196,10 @@ const OpenTag = ({ open }: { open: boolean }) => <span className={'tag' + (open 
 /** Nearby row. Tap to show opening hours (fetched on demand, so the list itself costs no extra API calls). */
 function Near({ s, fuel, best, tags }: { s: Station; fuel: Fuel; best: boolean; tags: Tag[] }) {
   const [open, setOpen] = useState(false);
-  const [hours, setHours] = useState<Hours | null | undefined>(undefined);
+  const hours = useHours(s.id);
   const toggle = () => {
     setOpen((o) => !o);
-    if (hours === undefined) fetchHours(s.id).then(setHours).catch(() => setHours(null));
+    if (!open) hours.load();
   };
   return (
     <li className={'near' + (best ? ' best' : '')}>
@@ -212,7 +210,7 @@ function Near({ s, fuel, best, tags }: { s: Station; fuel: Fuel; best: boolean; 
           <span className="small"><OpenTag open={s.is_open} /><span className="muted">{open ? 'hide hours' : 'opening hours'}</span></span></span>
         <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={priceOf(s, fuel)} /></span><span className="muted small">{dist(s.dist)}</span></span>
       </button>
-      {open && <div className="near-hours">{hours === undefined ? <span className="muted small">Loading…</span> : <OpeningHours h={hours} />}</div>}
+      {open && <div className="near-hours"><HoursBody v={hours} /></div>}
     </li>
   );
 }
