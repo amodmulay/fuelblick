@@ -10,17 +10,17 @@ const PATH: Record<AmenityKey, string> = {
   food: 'M5 2v4.5a1.5 1.5 0 003 0V2M6.5 6.5V14M11.5 14V2c-1.5 1-2 3-2 5h2',
 };
 
-/** Icon + label per amenity; the label is the chain name (REWE To Go, Edeka …) when OSM knows one. */
-export function AmenityTags({ tags }: { tags: Tag[] }) {
+/** Ink-coloured icons (label as tooltip); a shop chain name (REWE To Go, Edeka ...) gets the same bordered chip as "Open". */
+export function AmenityTags({ tags, hero }: { tags: Tag[]; hero?: boolean }) {
   if (!tags.length) return null;
   return (
-    <span className="amen small mono muted">
+    <span className={'amen' + (hero ? ' amen-hero' : '')}>
       {tags.map((t) => (
-        <span key={t.key} className="amen-i">
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATH[t.key]} /></svg>
-          {t.label}
+        <span key={t.key} className="amen-i" title={t.label} role="img" aria-label={t.label}>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATH[t.key]} /></svg>
         </span>
       ))}
+      {tags.filter((t) => t.key === 'shop' && t.label !== 'Shop').map((t) => <span key="chain" className="tag amen-chain mono">{t.label}</span>)}
     </span>
   );
 }
