@@ -13,6 +13,9 @@ export default function About() {
         The data comes from the Markttransparenzstelle für Kraftstoffe of the Bundeskartellamt. Tanken only reformats it
         (rounding, sorting, distance) and does not change prices. All prices without guarantee; the price at the pump applies.</p>
       <p>Amenity data: © OpenStreetMap contributors, ODbL. Taken from a Geofabrik extract of Germany and stored in our database.</p>
+      <p>Charging prices (Electricity): ad-hoc prices that charging operators publish under the EU AFIR rules, collected and republished by{' '}
+        <a href="https://www.mobidata-bw.de" target="_blank" rel="noopener noreferrer">MobiData BW</a> (Open Charge Point Database). Only sources with an open
+        licence are used (CC0 or CC BY 4.0), among them Eco-Movement and EnBW (CC BY 4.0). Prices are shown as published, including VAT, without guarantee.</p>
       <p>Place search: <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener noreferrer">Nominatim</a>,
         data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, ODbL.</p>
       <p>Font: Literata, SIL Open Font License, served from this site.</p>
