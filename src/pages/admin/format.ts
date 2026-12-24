@@ -33,6 +33,16 @@ export function rangeFor(days: number, now: number): { from: string; to: string 
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
+/** Range choices in hours: 4 h, 1 day, 3 days, 7, 30 and 90 days. */
+export const RANGES = [4, 24, 72, 168, 720, 2160];
+export const rangeLabel = (h: number) => (h < 24 ? `${h} hours` : h === 24 ? '1 day' : `${h / 24} days`);
+/** Up to 1 day: the rolling window ending now (a day-aligned one would be nearly empty in the morning). Longer: whole UTC days (rangeFor). */
+export function rangeForHours(hours: number, now: number): { from: string; to: string } {
+  if (hours > 24) return rangeFor(hours / 24, now);
+  const to = new Date(Math.ceil((now + 1) / 60_000) * 60_000);
+  return { from: new Date(to.getTime() - hours * 3_600_000).toISOString(), to: to.toISOString() };
+}
+
 export const ratio = (a: number, b: number) => (b > 0 ? a / b : null);
 export const stickiness = (o: Pick<Overview, 'dau' | 'mau'>) => ratio(o.dau, o.mau);
 
@@ -60,9 +70,9 @@ export const peak = (g: number[][]) => {
 };
 export const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export function summaryText(d: DashData, days: number, includeAdmins: boolean): string {
+export function summaryText(d: DashData, range: string, includeAdmins: boolean): string {
   const o = d.overview;
-  const lines = [`Tanken analytics, last ${days} days${includeAdmins ? ' (including my own events)' : ''}`];
+  const lines = [`Tanken analytics, last ${range}${includeAdmins ? ' (including my own events)' : ''}`];
   if (o) {
     lines.push(
       `Users ${fmtInt(o.users)}, new ${fmtInt(o.new_users)}, sessions ${fmtInt(o.sessions)}, price views ${fmtInt(o.price_views)}.`,

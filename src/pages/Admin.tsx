@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Rea
 import '../styles/admin.css';
 import { Bars, Heatmap, LineChart } from './admin/charts';
 import {
-  DOW, fmtInt, fmtNum, fmtPct, funnelRates, heatGrid, isMissingFn, rangeFor, ratio, retentionRates, stickiness, summaryText, toCsv,
+  DOW, fmtInt, fmtNum, fmtPct, funnelRates, heatGrid, isMissingFn, RANGES, rangeForHours, rangeLabel, ratio, retentionRates, stickiness, summaryText, toCsv,
   type Content, type Cohort, type DashData, type Day, type Devices, type Features, type Geo, type HourCell, type KV, type Overview, type Step,
 } from './admin/format';
 
@@ -19,7 +19,7 @@ const RPCS = {
   features: 'admin_features', hours: 'admin_hours', retention: 'admin_retention', funnel: 'admin_funnel',
 } as const;
 type Key = keyof typeof RPCS;
-const DAYS_KEY = 'tanken-admin-days';
+const RANGE_KEY = 'tanken-admin-range-h';
 
 export default function Admin() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -80,7 +80,7 @@ function Gate({ session }: { session: Session }) {
 }
 
 function Dashboard() {
-  const [days, setDays] = useState<number>(() => [7, 30, 90].includes(Number(localStorage.getItem(DAYS_KEY))) ? Number(localStorage.getItem(DAYS_KEY)) : 30);
+  const [hours, setHours] = useState<number>(() => RANGES.includes(Number(localStorage.getItem(RANGE_KEY))) ? Number(localStorage.getItem(RANGE_KEY)) : 720);
   const [inc, setInc] = useState(false);
   const [utc, setUtc] = useState(false);
   const [nonce, setNonce] = useState(0);
@@ -88,7 +88,7 @@ function Dashboard() {
   const tz = utc ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const load = useCallback(() => {
-    const { from, to } = rangeFor(days, Date.now());
+    const { from, to } = rangeForHours(hours, Date.now());
     const base = { p_from: from, p_to: to, p_include_admins: inc };
     setRes({});
     (Object.keys(RPCS) as Key[]).forEach((k) => {
@@ -97,7 +97,7 @@ function Dashboard() {
         ...r, [k]: error ? { status: isMissingFn(error) ? 'missing' : 'error', error: error.message } : { status: 'ok', data },
       })));
     });
-  }, [days, inc, tz]);
+  }, [hours, inc, tz]);
   useEffect(load, [load, nonce]);
 
   const get = <T,>(k: Key) => (res[k] ?? { status: 'loading' }) as R<T>;
@@ -107,7 +107,7 @@ function Dashboard() {
   return (<>
     <div className="controls">
       <div className="seg" role="group" aria-label="Range">
-        {[7, 30, 90].map((d) => <button key={d} aria-pressed={days === d} onClick={() => { localStorage.setItem(DAYS_KEY, String(d)); setDays(d); }}>{d} days</button>)}
+        {RANGES.map((h) => <button key={h} aria-pressed={hours === h} onClick={() => { localStorage.setItem(RANGE_KEY, String(h)); setHours(h); }}>{h < 24 ? `${h} h` : h === 24 ? '1 day' : `${h / 24} days`}</button>)}
       </div>
       <label className="check"><input type="checkbox" checked={inc} onChange={(e) => setInc(e.target.checked)} /> Include my own events</label>
       <button className="btn" onClick={() => setNonce((n) => n + 1)}>Refresh</button>
@@ -212,7 +212,7 @@ function Dashboard() {
     </Section>
 
     <Section n={10} title="Summary" accent={8}>
-      <Summary data={data} days={days} inc={inc} />
+      <Summary data={data} hours={hours} inc={inc} />
     </Section>
   </>);
 }
@@ -312,14 +312,14 @@ const Group = ({ t, l }: { t: string; l: KV[] }) => (
   <div><h3 className="sub">{t}</h3><Bars title={`${t} by users`} items={l.slice(0, 8).map((x) => ({ label: x.k, value: x.users }))} /></div>
 );
 
-function Summary({ data, days, inc }: { data: DashData; days: number; inc: boolean }) {
+function Summary({ data, hours, inc }: { data: DashData; hours: number; inc: boolean }) {
   const [copied, setCopied] = useState(false);
-  const text = summaryText(data, days, inc);
+  const text = summaryText(data, rangeLabel(hours), inc);
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ } };
   const csv = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([toCsv(data)], { type: 'text/csv' }));
-    a.download = `tanken-analytics-${days}d-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `tanken-analytics-${hours}h-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   return (<>

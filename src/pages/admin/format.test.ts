@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvCell, fmtInt, fmtPct, funnelRates, heatGrid, isMissingFn, peak, rangeFor, retentionRates, stickiness, summaryText, toCsv } from './format';
+import { csvCell, fmtInt, fmtPct, funnelRates, heatGrid, isMissingFn, peak, rangeFor, rangeForHours, rangeLabel, retentionRates, stickiness, summaryText, toCsv } from './format';
 
 describe('format helpers', () => {
   it('formats numbers', () => {
@@ -32,12 +32,27 @@ describe('format helpers', () => {
     expect(csv).toContain('funnel,Opened app,users,4');
   });
   it('writes a summary', () => {
-    const s = summaryText({ overview: { users: 10, new_users: 4, sessions: 20, events: 100, price_views: 30, dau: 2, wau: 6, mau: 10, avg_session_min: 1.5, events_per_session: 5 } }, 30, false);
+    const s = summaryText({ overview: { users: 10, new_users: 4, sessions: 20, events: 100, price_views: 30, dau: 2, wau: 6, mau: 10, avg_session_min: 1.5, events_per_session: 5 } }, '30 days', false);
     expect(s).toContain('last 30 days');
     expect(s).toContain('stickiness 20%');
   });
   it('detects a missing RPC', () => {
     expect(isMissingFn({ code: 'PGRST202' })).toBe(true);
     expect(isMissingFn({ code: '42501', message: 'not authorised' })).toBe(false);
+  });
+});
+
+describe('rangeForHours', () => {
+  const now = Date.parse('2026-03-10T15:00:30Z');
+  it('is a rolling window ending at the next minute for 4 hours and 1 day', () => {
+    expect(rangeForHours(4, now)).toEqual({ from: '2026-03-10T11:01:00.000Z', to: '2026-03-10T15:01:00.000Z' });
+    expect(rangeForHours(24, now)).toEqual({ from: '2026-03-09T15:01:00.000Z', to: '2026-03-10T15:01:00.000Z' });
+  });
+  it('uses whole UTC days from 3 days up, like rangeFor', () => {
+    expect(rangeForHours(72, now)).toEqual(rangeFor(3, now));
+    expect(rangeForHours(168, now)).toEqual(rangeFor(7, now));
+  });
+  it('labels the ranges', () => {
+    expect([4, 24, 72, 720].map(rangeLabel)).toEqual(['4 hours', '1 day', '3 days', '30 days']);
   });
 });
