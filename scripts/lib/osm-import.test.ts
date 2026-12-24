@@ -130,7 +130,12 @@ describe('finishSql', () => {
 describe('keepShop', () => {
   it('keeps convenience shops, drops neighbours and the brand itself', () => {
     expect(keepShop('REWE To Go', 'Aral')).toBe('REWE To Go');
-    expect(keepShop('Aral Shop', 'Aral')).toBe('Aral Shop');
+    expect(keepShop('Aral Shop', 'Aral')).toBeNull();
+    expect(keepShop("Paul's Trend Shop", 'Westfehling')).toBeNull();
+    expect(keepShop('Duty Free Shop', 'F1 Gas')).toBeNull();
+    expect(keepShop('REWE Getränkemarkt', '')).toBeNull();
+    expect(keepShop('Bäckerei Schmidt', 'Avia')).toBe('Bäckerei Schmidt');
+    expect(keepShop('Spar', 'Jet')).toBe('Spar');
     expect(keepShop('Friseur Ali', 'Aral')).toBeNull();
     expect(keepShop('Shell', 'Shell')).toBeNull();
     expect(keepShop(undefined, 'Shell')).toBeNull();

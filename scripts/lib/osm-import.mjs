@@ -39,12 +39,13 @@ export function featureToEl(f) {
   return { type: m[1] === 'n' ? 'node' : 'way', id: Number(m[2]), osmId: f.id, lat, lon, tags: f.properties ?? {} };
 }
 
-/** Shop names worth showing: convenience/food shops of a station. Anything else within 60 m is a neighbour (hairdresser, car dealer, ...). */
-const SHOP_OK = /rewe|to go|edeka|spar\b|nahkauf|\bshop\b|\bstore\b|kiosk|bistro|backshop|bäckerei|snack/i;
+/** Shop names worth showing: known convenience/food chains at a station (generic '... Shop' names are dropped). Anything else within 60 m is a neighbour (hairdresser, car dealer, ...). */
+const SHOP_OK = /rewe|edeka|\bspar\b|nahkauf|\bnetto\b|\bpenny\b|kiosk|bistro|backshop|bäckerei|snack ?& ?shop/i;
+const SHOP_NO = /getränke/i;
 export function keepShop(shop, brand) {
   if (!shop) return null;
   const s = String(shop).trim(), b = String(brand ?? '').trim().toLowerCase();
-  if (!SHOP_OK.test(s) || (b && s.toLowerCase() === b)) return null;
+  if (!SHOP_OK.test(s) || SHOP_NO.test(s) || (b && s.toLowerCase() === b)) return null;
   return s;
 }
 

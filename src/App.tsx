@@ -7,7 +7,8 @@ import Setup from './components/Setup';
 import ConsentGate, { needsConsent } from './components/Consent';
 import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
-import { fetchAmenities, tagsFor, type Anchor } from './lib/amenities';
+import { fetchAmenities, tagsFor, type Anchor, type Tag } from './lib/amenities';
+import { AmenityTags } from './components/AmenityTags';
 import { isNetworkError, reportError } from './lib/errlog';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, syncPush } from './lib/push';
@@ -162,7 +163,7 @@ function Delta({ now, history, fuel }: { now: number | null; history: HistoryPoi
   return <span className={'delta mono ' + (up ? 'up' : 'down')} aria-label={`${up ? 'up' : 'down'} ${ct} cent`}>{up ? '▲' : '▼'} {String(ct).replace('.', ',')} ct</span>;
 }
 
-function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: HistoryPoint[] | null; tags: string[] }) {
+function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: HistoryPoint[] | null; tags: Tag[] }) {
   // Hours are fetched on first open when the station came from the area list (which has no hours).
   const [hours, setHours] = useState<Hours | null | undefined>(s.hours);
   const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => {
@@ -179,7 +180,7 @@ function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: His
         <span><span className="muted">Upd</span> {ago(s.price_at)}</span>
       </div>
       <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}{address(s)}</div>
-      {tags.length > 0 && <span className="muted small mono">{tags.join(' · ')}</span>}
+      <AmenityTags tags={tags} />
       <details className="more mono" onToggle={onToggle}><summary>Opening hours</summary><div className="hero-hours">{hours === undefined ? <span className="muted small">Loading…</span> : <OpeningHours h={hours} />}</div></details>
     </section>
   );
@@ -188,7 +189,7 @@ function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: His
 const OpenTag = ({ open }: { open: boolean }) => <span className={'tag' + (open ? ' open' : '')}>{open ? 'Open' : 'Closed'}</span>;
 
 /** Nearby row. Tap to show opening hours (fetched on demand, so the list itself costs no extra API calls). */
-function Near({ s, fuel, best, tags }: { s: Station; fuel: Fuel; best: boolean; tags: string[] }) {
+function Near({ s, fuel, best, tags }: { s: Station; fuel: Fuel; best: boolean; tags: Tag[] }) {
   const [open, setOpen] = useState(false);
   const [hours, setHours] = useState<Hours | null | undefined>(undefined);
   const toggle = () => {
@@ -200,7 +201,7 @@ function Near({ s, fuel, best, tags }: { s: Station; fuel: Fuel; best: boolean; 
       <button className="near-btn" aria-expanded={open} onClick={toggle}>
         <span className="srow-main"><b>{s.brand || s.name}</b>
           <span className="muted small">{address(s)}</span>
-          {tags.length > 0 && <span className="muted small mono">{tags.join(' · ')}</span>}
+          <AmenityTags tags={tags} />
           <span className="small"><OpenTag open={s.is_open} /><span className="muted">{open ? 'hide hours' : 'opening hours'}</span></span></span>
         <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={priceOf(s, fuel)} /></span><span className="muted small">{dist(s.dist)}</span></span>
       </button>

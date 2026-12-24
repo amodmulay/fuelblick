@@ -27,9 +27,10 @@ export function matchStation(s: Station, anchors: Anchor[]): Anchor | null {
 }
 
 /** Display labels for a station's matched anchor; the OSM shop name replaces the generic 'Shop' when known. */
-export function tagsFor(s: Station, anchors: Anchor[]): string[] {
+export type Tag = { key: AmenityKey; label: string };
+export function tagsFor(s: Station, anchors: Anchor[]): Tag[] {
   const a = matchStation(s, anchors);
-  return a ? a.items.map((k) => (k === 'shop' && a.shop ? a.shop : LABEL[k])) : [];
+  return a ? a.items.map((key) => ({ key, label: key === 'shop' && a.shop ? a.shop : LABEL[key] })) : [];
 }
 
 /** Never throws; [] on any failure. Cached for a day per 0.05° cell on this device. */
