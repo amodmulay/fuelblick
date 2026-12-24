@@ -28,7 +28,7 @@ export type TrackerDeps = {
 export const K = { consent: 'tanken-consent', anon: 'tanken-aid', session: 'tanken-sid', queue: 'tanken-q' };
 export const QUEUE_CAP = 500, BATCH = 50, IDLE_MS = 30 * 60_000, FLUSH_MS = 10_000;
 /** The only events sent at the minimum level. Keep in sync with MIN_EVENTS in api/_lib/ingest.ts. */
-export const MIN_EVENTS = new Set(['app_open', 'consent_set', 'price_view', 'list_view']);
+export const MIN_EVENTS = new Set(['app_open', 'consent_set', 'price_view', 'list_view', 'ev_view']);
 
 export function createTracker(d: TrackerDeps) {
   const read = <T,>(k: string): T | null => { try { return JSON.parse(d.storage.getItem(k) || 'null') as T | null; } catch { return null; } };

@@ -22,6 +22,7 @@ export default function Privacy() {
         the site and protect it from abuse, and keeps them in short-lived server logs. Prices are fetched through our own server from
         Tankerkönig; your location is first rounded to a grid of about 5 km and your IP address is not passed on.
         Station amenities (such as shops or car washes) come from an OpenStreetMap extract stored in our own database; your rounded grid cell is only used to look them up there, and nothing is sent to OpenStreetMap.
+        In Electricity mode, charging prices are fetched through our own server from MobiData BW in the same way: only your rounded grid cell is used and your IP address is not passed on.
         To enforce a fair-use limit on price requests, a keyed hash of your IP address (not the address itself) is stored with
         Supabase Inc. in Frankfurt (EU) for at most one hour.
         Legal basis: Art. 6 (1) (b) and (f) GDPR (providing the service, secure operation).</p>
@@ -43,12 +44,12 @@ export default function Privacy() {
       <h3>Minimum</h3>
       <p>Nothing is stored on your device for statistics and no identifier is created. We count only: the app was opened, the level was
         chosen, a station price was shown (public station ID, brand, town, fuel type) and a list of nearby stations was shown (fuel type,
-        number of stations), each with the time and page path. These records cannot be linked to each other or to you.
+        number of stations), and the Electricity (charging prices) screen was shown (number of charging sites and how many had a price), each with the time and page path. These records cannot be linked to each other or to you.
         Legal basis: Art. 6 (1) (f) GDPR; our legitimate interest is measuring reach to improve and finance the free service.
         You can object at any time (section 8).</p>
       <h3>Maximum</h3>
       <p>In addition, a random ID is stored on your device, plus a session ID that changes after 30 minutes of inactivity, so we can count
-        returning users. Then we also record setup steps, fuel, theme and level changes, going offline, installing the app, taps on marked
+        returning users. Then we also record setup steps, fuel, theme, Fuel/Electricity and level changes, going offline, installing the app, taps on marked
         buttons, whether you used GPS or search (for a search only the length of the text and whether something was found).
         Legal basis: your consent, Art. 6 (1) (a) GDPR and § 25 (1) TDDDG. You can withdraw it at any time by switching to Minimum in
         settings; this deletes the ID and any unsent events from your device. Withdrawal does not affect processing before it.</p>

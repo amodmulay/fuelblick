@@ -92,3 +92,15 @@ describe('minimum level (no anon_id)', () => {
     expect(d.verifyUser).not.toHaveBeenCalled();
   });
 });
+
+describe('electricity events', () => {
+  it('ev_view counts at the minimum level, mode_change only with an id', async () => {
+    const mk = (name: string) => { const { session_id: _s, ...e } = ev({ name, props: { sites: 5, priced: 3 } }); void _s; return e; };
+    const min = deps();
+    await handleTrack(req({ events: [mk('ev_view'), mk('mode_change')] }), min.d);
+    expect(min.rows.map((r) => r.name)).toEqual(['ev_view']);
+    const full = deps();
+    await handleTrack(req({ anon_id: 'anon-0001', events: [ev({ name: 'ev_view' }), ev({ name: 'mode_change' })] }), full.d);
+    expect(full.rows.map((r) => r.name)).toEqual(['ev_view', 'mode_change']);
+  });
+});

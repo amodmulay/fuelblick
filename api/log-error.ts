@@ -9,7 +9,7 @@ import { sb, sbConf } from './_lib/sb.js';
 import { isBot, parseUA } from './_lib/ua.js';
 
 /** Keep in sync with ErrorArea in src/lib/errlog.ts. */
-const AREAS = new Set(['window.onerror', 'unhandledrejection', 'react', 'api:area', 'api:station', 'api:push', 'refresh']);
+const AREAS = new Set(['window.onerror', 'unhandledrejection', 'react', 'api:area', 'api:station', 'api:push', 'api:ev', 'refresh']);
 const MAX_BODY = 8 * 1024;
 const shared = rateLimiter(120, 60_000);
 

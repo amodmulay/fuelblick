@@ -4,7 +4,7 @@
 // Does nothing in dev and while offline. At most MAX_REPORTS distinct reports per page load, so a loop can't flood the server.
 
 /** Keep in sync with AREAS in api/log-error.ts. */
-export type ErrorArea = 'window.onerror' | 'unhandledrejection' | 'react' | 'api:area' | 'api:station' | 'api:push' | 'refresh';
+export type ErrorArea = 'window.onerror' | 'unhandledrejection' | 'react' | 'api:area' | 'api:station' | 'api:push' | 'api:ev' | 'refresh';
 
 const MAX_REPORTS = 10;
 const sent = new Set<string>();
