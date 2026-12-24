@@ -187,7 +187,7 @@ function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: His
         <span><span className="muted">Upd</span> {ago(s.price_at)}</span>
       </div>
       <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}{address(s)}</div>
-      <AmenityTags tags={tags} />
+      <AmenityTags tags={tags} hero />
       <details className="more mono" onToggle={onToggle}><summary>Opening hours</summary><div className="hero-hours">{hours === undefined ? <span className="muted small">Loading…</span> : <OpeningHours h={hours} />}</div></details>
     </section>
   );
