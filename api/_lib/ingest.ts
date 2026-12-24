@@ -4,10 +4,12 @@ import { isBot, parseUA } from './ua.js';
 
 export const EVENT_NAMES = new Set([
   'app_open', 'consent_set', 'setup_start', 'setup_location', 'setup_fuel', 'setup_station', 'setup_done',
-  'price_view', 'list_view', 'fuel_change', 'theme_change', 'offline_shown', 'installed', 'click', 'ev_view', 'mode_change',
+  'price_view', 'list_view', 'fuel_change', 'theme_change', 'offline_shown', 'installed', 'click', 'ev_view', 'mode_change', 'install_later',
 ]);
 /** Events accepted without an anon_id (minimum consent level). Keep in sync with src/lib/analytics.ts. */
-export const MIN_EVENTS = new Set(['app_open', 'consent_set', 'price_view', 'list_view', 'ev_view']);
+export const MIN_EVENTS = new Set(['app_open', 'consent_set', 'price_view', 'list_view', 'ev_view', 'installed', 'install_later']);
+/** Bare counters: stored without any id or place, at either consent level (install prompt: accepted or "Not now"). */
+export const COUNT_ONLY = new Set(['installed', 'install_later']);
 export const MAX_EVENTS = 50, MAX_PROPS = 2048, MAX_BODY = 128 * 1024;
 /** Rate-limit key shared by all minimum-level batches (they carry no id). */
 export const MIN_KEY = 'min';
@@ -71,7 +73,10 @@ export async function handleTrack(req: Request, d: IngestDeps): Promise<Response
   const rows: Row[] = [];
   for (const e of body.events) {
     const c = cleanEvent(e, now, minimum);
-    if (c) rows.push({ ...c, anon_id: anon, user_id: userId, ...geo, device, os, browser });
+    if (!c) continue;
+    rows.push(COUNT_ONLY.has(c.name)
+      ? { ...c, session_id: null, content_id: null, anon_id: null, user_id: null, country: null, region: null, city: null, device, os, browser }
+      : { ...c, anon_id: anon, user_id: userId, ...geo, device, os, browser });
   }
   if (rows.length) {
     try { await d.insert(rows); } catch { return res(502, { error: 'store failed' }); } // client keeps the batch and retries

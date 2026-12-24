@@ -104,3 +104,18 @@ describe('electricity events', () => {
     expect(full.rows.map((r) => r.name)).toEqual(['ev_view', 'mode_change']);
   });
 });
+
+describe('install prompt counters', () => {
+  it('stores installed / install_later without any id or place, at both consent levels', async () => {
+    const mk = (name: string) => { const { session_id: _s, ...e } = ev({ name, content_id: 'abc-123', props: {} }); void _s; return e; };
+    const geo = { 'x-vercel-ip-country': 'DE', 'x-vercel-ip-city': 'Berlin' };
+    const full = deps();
+    await handleTrack(req({ anon_id: 'anon-0001', token: 'good', events: [ev({ name: 'installed' }), ev({ name: 'install_later' })] }, geo), full.d);
+    expect(full.rows).toHaveLength(2);
+    for (const r of full.rows) expect(r).toMatchObject({ anon_id: null, session_id: null, user_id: null, content_id: null, country: null, region: null, city: null });
+    const min = deps();
+    await handleTrack(req({ events: [mk('installed'), mk('install_later')] }, geo), min.d);
+    expect(min.rows.map((r) => r.name)).toEqual(['installed', 'install_later']);
+    expect(min.rows[0]).toMatchObject({ country: null, city: null, anon_id: null });
+  });
+});

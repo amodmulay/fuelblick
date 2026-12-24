@@ -180,10 +180,17 @@ function Dashboard() {
 
     <Section n={6} title="Features used" accent={6}>
       <Load r={get<Features>('features')} m={2} empty={(f) => !f.events.length && !f.clicks.length}>{(f) => (
+        <>
+        <div className="tiles">
+          <Tile label="Installed" v={fmtInt(f.events.find((x) => x.k === 'installed')?.events ?? 0)} />
+          <Tile label="Install: not now" v={fmtInt(f.events.find((x) => x.k === 'install_later')?.events ?? 0)} />
+        </div>
+        <p className="muted small">Install prompt, plain counts: no person, no place. Installed counts the browser's install event (also from the menu); iOS gives none.</p>
         <div className="grid2">
           <div><h3 className="sub">Events (users)</h3><Bars title="Events by users" items={f.events.map((x) => ({ label: x.k, value: x.users }))} /></div>
           <div><h3 className="sub">Taps (data-track)</h3><Bars title="Taps by count" items={f.clicks.map((x) => ({ label: x.k, value: x.events ?? 0 }))} /></div>
         </div>
+        </>
       )}</Load>
     </Section>
 

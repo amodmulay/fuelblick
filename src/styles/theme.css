@@ -100,10 +100,11 @@ h1, h2 { font-weight: 500; margin: 0; }
 .sheet { background: var(--bg); border-top: 1px solid var(--text); width: 100%; max-width: 34em; padding: 1.2rem 1.25rem calc(1.2rem + env(safe-area-inset-bottom)); }
 .sheet-gap { margin-top: 1.1rem; }
 
-.install-toast { position: fixed; top: 0; left: 0; right: 0; z-index: 70; background: var(--bg); border-bottom: 1px solid var(--text); padding: calc(0.7rem + env(safe-area-inset-top)) calc(1.25rem + env(safe-area-inset-right)) 0.7rem calc(1.25rem + env(safe-area-inset-left)); }
-.install-inner { max-width: 40rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
-.install-toast p { margin: 0; flex: 1 1 14rem; font-size: 0.92rem; line-height: 1.45; }
-.install-actions { display: flex; gap: 0.5rem; }
+.install-pop { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); width: min(22rem, calc(100% - 2rem)); background: var(--bg); border: 1px solid var(--text); padding: 1rem 1.1rem; }
+.install-pop p { margin: 0; }
+.install-title { font-size: 1rem; font-weight: 500; }
+.install-text { font-size: 0.88rem; line-height: 1.45; margin-top: 0.25rem !important; }
+.install-actions { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
 
 /* Consent banner + privacy page */
 .prose h2 { font-size: 1.1rem; margin: 1.4rem 0 0.5rem; }

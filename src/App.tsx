@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import Chart from './components/Chart';
-import InstallToast from './components/InstallToast';
+import InstallPrompt from './components/InstallPrompt';
 import Kiesel from './components/Kiesel';
 import Loading from './components/Loading';
 import Setup from './components/Setup';
@@ -123,7 +123,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   const servedTime = cache ? new Date(cache.data.servedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : null;
   return (
     <main className="screen home"><div className="measure">
-      <InstallToast />
+      <InstallPrompt />
       {!ev && limitedUntil && <p className="notice err static">Price service busy, showing saved prices.
         Try again after {new Date(limitedUntil).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.</p>}
       <header className="top">
