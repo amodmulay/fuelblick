@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET } from './fuel';
+import { GET } from '../fuel';
 
 // Supabase answers like a database without migration 0008 (PostgREST 404 for missing tables/functions).
 describe('/api/fuel without the gate tables', () => {

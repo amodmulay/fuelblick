@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET } from './amenities';
+import { GET } from '../amenities';
 
 const HOST = 'https://sb.test';
 const ROWS = [

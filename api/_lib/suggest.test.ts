@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET, label } from './suggest';
+import { GET, label } from '../suggest';
 
 const hit = { lat: '48.1', lon: '11.5', address: { road: 'Lochhausener Straße', house_number: '229', postcode: '81249', city: 'München' } };
 

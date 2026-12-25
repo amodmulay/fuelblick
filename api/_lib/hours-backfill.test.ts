@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hoursStale } from './_lib/station';
-import { nextStale } from './hours-backfill';
+import { hoursStale } from './station';
+import { nextStale } from '../hours-backfill';
 
 const now = Date.parse('2026-12-24T12:00:00Z');
 const ago = (days: number) => new Date(now - days * 86_400_000).toISOString();

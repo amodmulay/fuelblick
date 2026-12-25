@@ -36,6 +36,8 @@ Browser → our `/api/*` only (never Tankerkönig) → Supabase `fuel_cache` (5 
 
 ## Backend (`api/`, Vercel functions)
 
+Every `.ts` file directly in `api/` is a serverless function, and the Hobby plan allows 12 (now 9). Put tests and helpers in `api/_lib/`, never next to the endpoints, or the deploy fails (`exceeded_serverless_functions_per_deployment`).
+
 | File | What it does |
 |---|---|
 | `fuel.ts` | The only client endpoint for Tankerkönig. `area()` (list.php per 0.25° cell, nearest-cached-area fallback, first-load reserve), `one()` (single station: detail.php first time, prices.php batches after), per-IP limit, CDN headers |
@@ -82,4 +84,4 @@ Cron jobs: `tanken-push-check` (1 min), `tanken-hours-backfill` (5 min), purges 
 
 ## Tests
 
-`api/*.test.ts`, `api/_lib/*.test.ts` (fuel gate/fallback, ingest, ev, amenities, errlog, hours backfill), `src/lib/analytics.test.ts`, `src/pages/admin/format.test.ts`, `scripts/lib/osm-import.test.ts`. Run `npx vitest run`.
+`api/_lib/*.test.ts` (fuel gate/fallback, suggest, ingest, ev, amenities and its route, errlog, hours backfill), `src/lib/analytics.test.ts`, `src/pages/admin/format.test.ts`, `scripts/lib/osm-import.test.ts`. Run `npx vitest run`.
