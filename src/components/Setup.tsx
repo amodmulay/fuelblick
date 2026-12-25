@@ -1,12 +1,13 @@
 import Kiesel from './Kiesel';
 import { useEffect, useState } from 'react';
 import { track } from '../lib/analytics';
+import { confirmClear } from '../lib/reset';
 import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, priceOf, suggest, type Fuel, type Prefs, type Station } from '../lib/api';
 
 type Loc = { lat: number; lng: number; label: string };
 
 /** Onboarding and settings: location -> fuel -> preferred station. */
-export default function Setup({ initial, locationOnly, onDone, onCancel }: { initial: Prefs | null; locationOnly?: boolean; onDone: (p: Prefs) => void; onCancel?: () => void }) {
+export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCancel }: { initial: Prefs | null; locationOnly?: boolean; onPrivacy?: () => void; onDone: (p: Prefs) => void; onCancel?: () => void }) {
   const [step, setStep] = useState(1);
   const [loc, setLoc] = useState<Loc | null>(initial);
   const [fuel, setFuel] = useState<Fuel>(initial?.fuel ?? 'e10');
@@ -83,6 +84,9 @@ export default function Setup({ initial, locationOnly, onDone, onCancel }: { ini
             ))}
           </ul>
         )}
+        {!initial && (<p className="muted small">
+          {onPrivacy && <><button className="linkbtn" onClick={onPrivacy}>Back to privacy choice</button> · </>}
+          <button className="linkbtn" onClick={confirmClear}>Start over (clear saved data)</button></p>)}
         {initial && loc && <p className="muted small">Current: {loc.label} · <button className="linkbtn" onClick={() => setStep(2)}>keep</button></p>}
       </>)}
 

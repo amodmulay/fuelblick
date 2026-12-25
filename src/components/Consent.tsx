@@ -2,10 +2,10 @@ import Kiesel from './Kiesel';
 import { analyticsEnabled, isStandalone, track, tracker } from '../lib/analytics';
 
 /** Saves the chosen level and counts the open that brought the user here. */
-export function chooseLevel(level: 'full' | 'min') {
+export function chooseLevel(level: 'full' | 'min', repeat = false) {
   tracker.setConsent(level);
   track('consent_set', { level });
-  track('app_open', { mode: isStandalone() ? 'standalone' : 'browser' });
+  if (!repeat) track('app_open', { mode: isStandalone() ? 'standalone' : 'browser' });
 }
 
 /** True until the user has picked a stats level (only when analytics is configured). */
@@ -17,8 +17,8 @@ export function needsConsent() {
  * Privacy dialog, shown once before the app can be used. Two equal choices, nothing preselected (valid consent needs an
  * active choice). Maximum = consent (Art. 6 (1) (a) GDPR, § 25 (1) TDDDG); Minimum = anonymous counts on legitimate interest.
  */
-export default function ConsentGate({ onDone }: { onDone: () => void }) {
-  const pick = (l: 'full' | 'min') => { chooseLevel(l); onDone(); };
+export default function ConsentGate({ onDone, repeat }: { onDone: () => void; repeat?: boolean }) {
+  const pick = (l: 'full' | 'min') => { chooseLevel(l, repeat); onDone(); };
   return (
     <main className="screen"><div className="measure">
       <h1 className="brand"><Kiesel className="brand-kiesel" />Tanken</h1>

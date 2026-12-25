@@ -11,6 +11,7 @@ import { fetchAmenities, tagsFor, type Anchor, type Tag } from './lib/amenities'
 import { AmenityTags } from './components/AmenityTags';
 import Electric from './components/Electric';
 import { eur, KWHS, LITRES, loadFill, saveFill, type Fill } from './lib/fill';
+import { confirmClear } from './lib/reset';
 import { loadEvPref, loadMode, saveEvPref, saveMode, type Mode, type Site as EvSite } from './lib/ev';
 import { isNetworkError, reportError } from './lib/errlog';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
@@ -24,9 +25,10 @@ export default function App() {
   const [prefs, setPrefs] = useState<Prefs | null>(loadPrefs);
   const [editing, setEditing] = useState<false | 'fuel' | 'ev'>(false);
   const [gate, setGate] = useState(needsConsent);
-  if (gate) return <ConsentGate onDone={() => setGate(false)} />;
+  const [again, setAgain] = useState(false); // privacy choice reopened from the first setup screen
+  if (gate) return <ConsentGate repeat={again} onDone={() => setGate(false)} />;
   if (!prefs || editing) {
-    return <Setup initial={prefs} locationOnly={editing === 'ev'} onCancel={prefs ? () => setEditing(false) : undefined}
+    return <Setup initial={prefs} onPrivacy={!prefs && analyticsEnabled() ? () => { setAgain(true); setGate(true); } : undefined} locationOnly={editing === 'ev'} onCancel={prefs ? () => setEditing(false) : undefined}
       onDone={(p) => { savePrefs(p); setPrefs(p); if (editing === 'ev') saveEvPref(null); setEditing(false); }} />;
   }
   return <Home prefs={prefs} onChange={(p) => { savePrefs(p); setPrefs(p); }} onSetup={(k) => setEditing(k ?? 'fuel')} />;
@@ -277,6 +279,9 @@ function SettingsButton({ prefs, mode, onMode, onPickSite, fill, onFill, station
               <button aria-pressed={stats === 'min'} onClick={() => setUsage('min')}>Minimum</button>
             </div>
           </>)}
+          <div className="label sheet-gap">Saved data</div>
+          <p className="muted small">Removes your location, station, settings and usage-stats choice from this device, then starts the app from scratch.</p>
+          <div className="actions"><button className="btn" data-track="clear_data" onClick={confirmClear}>Clear saved data</button></div>
           <div className="label sheet-gap">Location</div>
           <p className="muted">{prefs.label}</p>
           <div className="actions">
