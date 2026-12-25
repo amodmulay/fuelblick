@@ -2,6 +2,7 @@ import Kiesel from './Kiesel';
 import { useEffect, useState } from 'react';
 import { track } from '../lib/analytics';
 import { confirmClear } from '../lib/reset';
+import { saveEvPref, saveMode } from '../lib/ev';
 import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, priceOf, suggest, type Fuel, type Prefs, type Station } from '../lib/api';
 
 type Loc = { lat: number; lng: number; label: string };
@@ -11,6 +12,7 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
   const [step, setStep] = useState(1);
   const [loc, setLoc] = useState<Loc | null>(initial);
   const [fuel, setFuel] = useState<Fuel>(initial?.fuel ?? 'e10');
+  const [ev, setEv] = useState(false); // chose electricity on the fuel step
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -56,6 +58,13 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
   };
   const toStations = async () => {
     if (!loc) return;
+    if (ev) {
+      // Electricity needs no station: remember the place, switch the app to electricity and finish.
+      track('setup_fuel', { fuel: 'ev' }); track('setup_done', { edit: !!initial });
+      saveMode('ev'); saveEvPref(null);
+      onDone(initial ? { ...initial, ...loc } : { ...loc, fuel, stationId: '' });
+      return;
+    }
     track('setup_fuel', { fuel });
     setStep(3); setStations(null); setErr('');
     try { setStations((await fetchStations({ ...loc, stationId: '' })).data.stations); }
@@ -98,9 +107,11 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
         <h2 className="sec">Which fuel?</h2>
         <p className="muted small">{loc?.label}</p>
         <div className="seg big" role="group" aria-label="Fuel type">
-          {FUELS.map((f) => <button key={f.id} aria-pressed={fuel === f.id} onClick={() => setFuel(f.id)}>{f.label}</button>)}
+          {FUELS.map((f) => <button key={f.id} aria-pressed={!ev && fuel === f.id} onClick={() => { setEv(false); setFuel(f.id); }}>{f.label}</button>)}
+          <button aria-pressed={ev} onClick={() => setEv(true)}>Electricity *</button>
         </div>
-        <div className="actions"><button className="btn" onClick={() => setStep(1)}>Back</button><button className="btn solid" onClick={() => void toStations()}>Next</button></div>
+        <div className="actions"><button className="btn" onClick={() => setStep(1)}>Back</button><button className="btn solid" onClick={() => void toStations()}>{ev ? 'Done' : 'Next'}</button></div>
+        <p className="muted small">* Electricity is currently experimental due to patchy information available from providers.</p>
       </>)}
 
       {step === 3 && (<>
