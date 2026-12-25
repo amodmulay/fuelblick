@@ -89,6 +89,9 @@ Migrations are currently applied manually through the Supabase SQL editor.
 - Every upstream request must use `takeToken()` from `api/_lib/upstream.ts`.
 - Maintain the global limit of one upstream request per minute.
 - Fail closed if no token is available.
+- The only exception, approved by the owner: an area nobody has fetched yet and with no cached area within 40 km (a brand-new install) may take one call
+  from a first-load reserve (`rate_hit` key `first-load`, 10 per hour app-wide, never past the per-IP limit). Before that, the nearest cached area is served.
+  Tankerkönig's page says only "one request/minute" (scope unstated) and that abusive load can get the key deactivated, so do not widen this.
 - Preserve grid snapping and shared caching.
 - No per-user polling.
 - Client refetches only when cached data is older than 60 seconds.

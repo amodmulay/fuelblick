@@ -224,7 +224,11 @@ function Dashboard() {
   </>);
 }
 
-type Up = { today: number; d7: number; d30: number; failed30: number; list30: number; detail30: number; daily: { day: string; calls: number }[] };
+type Up = {
+  today: number; d7: number; d30: number; failed30: number; list30: number; detail30: number; daily: { day: string; calls: number }[];
+  // Migration 0012 (absent until it is applied):
+  reserve30?: number; m1?: number; m7?: number; m20?: number; h1?: number; peakMin24?: number; peakHour24?: number; hourly?: { hour: string; calls: number }[];
+};
 /** Real upstream calls logged by api/fuel.ts (CDN cache hits are not calls). Independent of the range picker. */
 function Upstream({ nonce }: { nonce: number }) {
   const [r, setR] = useState<R<Up>>({ status: 'loading' });
@@ -235,12 +239,19 @@ function Upstream({ nonce }: { nonce: number }) {
   }, [nonce]);
   return (
     <Load r={r} m={5}>{(u) => (<>
+      {u.h1 !== undefined && (
+        <div className="tiles">
+          <Tile label="Last minute" v={fmtInt(u.m1 ?? 0)} /><Tile label="Last 7 min" v={fmtInt(u.m7 ?? 0)} /><Tile label="Last 20 min" v={fmtInt(u.m20 ?? 0)} />
+          <Tile label="Last hour" v={fmtInt(u.h1)} /><Tile label="Busiest minute (24 h)" v={fmtInt(u.peakMin24 ?? 0)} /><Tile label="Busiest hour (24 h)" v={fmtInt(u.peakHour24 ?? 0)} />
+        </div>
+      )}
       <div className="tiles">
         <Tile label="Today" v={fmtInt(u.today)} /><Tile label="Last 7 days" v={fmtInt(u.d7)} /><Tile label="Last 30 days" v={fmtInt(u.d30)} />
         <Tile label="Failed (30 d)" v={fmtInt(u.failed30)} />
       </div>
+      {u.hourly && u.hourly.some((x) => x.calls > 0) && <LineChart title="Tankerkönig calls per hour, last 24 hours" labels={u.hourly.map((x) => x.hour)} series={[{ name: 'calls', values: u.hourly.map((x) => x.calls) }]} />}
       {u.d30 > 0 && <LineChart title="Tankerkönig calls per day, last 30 days" labels={u.daily.map((x) => x.day)} series={[{ name: 'calls', values: u.daily.map((x) => x.calls) }]} />}
-      <p className="muted small">Area lists {fmtInt(u.list30)} · single stations {fmtInt(u.detail30)} (30 days). Days in German time. CDN cache hits are not counted, because they never reach Tankerkönig.</p>
+      <p className="muted small">Area lists {fmtInt(u.list30)} · single stations {fmtInt(u.detail30)}{u.reserve30 !== undefined && <> · first-load reserve {fmtInt(u.reserve30)}</>} (30 days). The budget is one call a minute: a busiest minute above 1 means the reserve or a race let two calls through. Days in German time. CDN cache hits are not counted, because they never reach Tankerkönig.</p>
     </>)}</Load>
   );
 }

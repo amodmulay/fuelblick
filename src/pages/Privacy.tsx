@@ -33,9 +33,11 @@ export default function Privacy() {
         Legal basis: Art. 6 (1) (a) GDPR (your choice to turn them on).</p>
 
       <h2>4. Place search</h2>
-      <p>Only if you search for a postcode or city, your browser sends the search text and your IP address directly to Nominatim, run by the
-        OpenStreetMap Foundation (United Kingdom; adequacy decision of the EU). Using GPS instead sends nothing to them.
-        Legal basis: Art. 6 (1) (b) GDPR. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">OSMF privacy policy</a>.</p>
+      <p>Only if you type an address, postcode or city, your browser sends the text typed so far (from three characters on, while you type) and your
+        IP address directly to Photon, a search service run by komoot GmbH (Germany), to show suggestions. If you press Search and there is no suggestion,
+        the text is sent to Nominatim, run by the OpenStreetMap Foundation (United Kingdom; adequacy decision of the EU). Using GPS instead sends nothing
+        to them. We do not receive or store the text. Legal basis: Art. 6 (1) (b) GDPR.
+        <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">OSMF privacy policy</a>.</p>
 
       <h2>5. Usage statistics</h2>
       <p>Tanken is free. It relies on anonymous usage statistics to improve the app, build new features and fund itself through advertising.

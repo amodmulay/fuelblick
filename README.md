@@ -19,7 +19,7 @@ Import the repo; `vercel.json` sets the Vite framework preset, `npm install`, `n
 
 - Preferences (`tanken-prefs`) and the last API response (`tanken-cache`) live in localStorage. The cache is shown immediately; the API is only called when it is older than 60 s (also on `visibilitychange`).
 - The service worker precaches the app shell only. API responses are never runtime-cached.
-- Geocoding uses Nominatim (Germany only), called from the browser when the user searches.
+- Address suggestions while typing use Photon (komoot, Germany only); the exact search falls back to Nominatim. Both are called from the browser.
 - The API base URL is a single constant in `src/lib/config.ts`.
 
 ## Backend

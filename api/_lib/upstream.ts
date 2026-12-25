@@ -21,5 +21,5 @@ export async function takeToken(): Promise<number> {
 }
 
 /** Counts each real upstream call (for /admin). Best effort. */
-export const logCall = (kind: 'list' | 'detail' | 'prices', ok: boolean) =>
+export const logCall = (kind: 'list' | 'detail' | 'prices' | 'reserve', ok: boolean) =>
   sb('upstream_calls', { method: 'POST', prefer: 'return=minimal', body: JSON.stringify({ kind, ok }) }).catch(() => {});

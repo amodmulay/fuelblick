@@ -1,7 +1,7 @@
 import Kiesel from './Kiesel';
 import { useEffect, useState } from 'react';
 import { track } from '../lib/analytics';
-import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, priceOf, type Fuel, type Prefs, type Station } from '../lib/api';
+import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, priceOf, suggest, type Fuel, type Prefs, type Station } from '../lib/api';
 
 type Loc = { lat: number; lng: number; label: string };
 
@@ -15,7 +15,17 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
   const [err, setErr] = useState('');
   const [stations, setStations] = useState<Station[] | null>(null);
 
+  const [sugg, setSugg] = useState<Loc[]>([]);
+
   useEffect(() => { track('setup_start', { edit: !!initial }); }, [initial]);
+  // Suggestions while typing: after a short pause, from 3 characters; a newer keystroke cancels the older request.
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 3) { setSugg([]); return; }
+    const ac = new AbortController();
+    const id = setTimeout(() => { suggest(t, ac.signal).then(setSugg).catch(() => {}); }, 300);
+    return () => { clearTimeout(id); ac.abort(); };
+  }, [q]);
   const fail = (m: string) => { setErr(m); setBusy(false); };
   const useGps = () => {
     if (!navigator.geolocation) return fail('Location is not available on this device.');
@@ -26,15 +36,17 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
     );
   };
+  const pick = (r: Loc) => { setLoc(r); setSugg([]); setBusy(false); setStep(2); };
   const search = async () => {
     if (!q.trim()) return;
     setBusy(true); setErr('');
     try {
-      const r = await geocode(q.trim());
+      // Enter takes the best suggestion; with none, the exact Nominatim search.
+      const r = sugg[0] ?? await geocode(q.trim());
       // Never the text itself: only its length and whether anything was found.
       track('setup_location', { method: 'search', q_len: q.trim().length, results: r ? 1 : 0 });
-      if (!r) return fail('Nothing found. Try another address, postcode or city in Germany.');
-      setLoc(r); setBusy(false); setStep(2);
+      if (!r) return fail('Nothing found. Check the spelling, or try a postcode or city in Germany.');
+      pick(r);
     } catch { fail('Search failed. Check your connection.'); }
   };
   const toStations = async () => {
@@ -56,9 +68,19 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
         <button className="btn solid" disabled={busy} onClick={useGps}>Use my current location</button>
         <p className="muted small">or</p>
         <form onSubmit={(e) => { e.preventDefault(); void search(); }} className="row-form">
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Street and town, postcode or city" aria-label="Address, postcode or city" autoComplete="street-address" />
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Street and town, postcode or city" aria-label="Address, postcode or city" autoComplete="off" />
           <button className="btn" type="submit" disabled={busy}>Search</button>
         </form>
+        {sugg.length > 0 && (
+          <ul className="list" aria-label="Suggestions">
+            {sugg.map((s) => (
+              <li key={s.label}><button className="srow" onClick={() => {
+                track('setup_location', { method: 'search', q_len: q.trim().length, results: sugg.length });
+                pick(s);
+              }}><span className="srow-main"><b>{s.label}</b></span></button></li>
+            ))}
+          </ul>
+        )}
         {initial && loc && <p className="muted small">Current: {loc.label} · <button className="linkbtn" onClick={() => setStep(2)}>keep</button></p>}
       </>)}
 

@@ -5,7 +5,9 @@
 //    which grants at most ONE per minute for the whole app, shared with api/push-check.ts. Hard cap, any user count.
 // 2. Shared cache: results are kept in Supabase fuel_cache. Fresh (< 5 min) rows are served without upstream; when no
 //    token is free, the last stored copy is served stale (servedAt / price_at show its age). Only data never fetched
-//    before gets a 429 with Retry-After (the client shows "try again at …").
+//    before gets a 429 with Retry-After (the client shows "try again at …"). First impression: an area never fetched is
+//    answered from the nearest cached area (≤ 40 km, shown with its age); only when there is none, a capped reserve
+//    (10 calls/hour app-wide, never past the per-IP limit) may make one upstream call beside the budget.
 // 3. Big shared areas: one list.php call (rad 25 km) covers a whole 0.25° cell (~28 × 18 km); each request gets the
 //    stations within 7 km of its 0.05° point, cut from that cell's copy.
 // 4. Stations: detail.php only when a station is first seen (or its hours are > 30 days old). Price refreshes use
@@ -18,6 +20,7 @@ import { HOURS_MAX_S, num, station } from './_lib/station.js';
 import { API, logCall, takeToken } from './_lib/upstream.js';
 
 const AREA = 0.25, AREA_RAD = 25, RAD = 7, FRESH_S = 300, WANTED_S = 1800;
+const NEAR_KM = 40, RESERVE_PER_H = 10; // first-load fallback: nearest cached area, then at most 10 extra calls an hour app-wide
 const RATE_MAX = 5, RATE_WINDOW_S = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const COORD = /^\d{1,2}\.\d{2}$/;
@@ -72,17 +75,47 @@ const putRows = (rows: Row[]) =>
   sb('fuel_cache', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
     body: JSON.stringify(rows.map((r) => ({ key: r.key, body: r.body, fetched_at: r.fetched_at, wanted_at: r.wanted_at ?? new Date().toISOString() }))) });
 
+/** Nearest cached area row (any age) within NEAR_KM of the point; no upstream call. For visitors whose own cell was never fetched. */
+async function nearestArea(lat: number, lng: number): Promise<Row | null> {
+  const keys = (await sb('fuel_cache?key=like.a_*&select=key')) as { key: string }[];
+  let best: { key: string; d: number } | null = null;
+  for (const { key } of keys) {
+    const [, la, lo] = key.split('_');
+    const d = km(lat, lng, Number(la), Number(lo));
+    if (d <= NEAR_KM && (!best || d < best.d)) best = { key, d };
+  }
+  return best ? getRow(best.key) : null;
+}
+/** Small app-wide allowance (migration-free: the rate_hit counter) for a cell nobody has fetched yet and no cache nearby. */
+async function reserveWait(): Promise<number> {
+  try {
+    const n = Number(await sb('rpc/rate_hit', { method: 'POST', body: JSON.stringify({ p_key: 'first-load', p_limit: RESERVE_PER_H, p_window_s: 3600 }) }));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch { return 3600; }
+}
+
 async function area(req: Request, lat: number, lng: number, key: string) {
   const al = Math.round(lat / AREA) * AREA, ag = Math.round(lng / AREA) * AREA;
   const ck = `a_${al.toFixed(2)}_${ag.toFixed(2)}`;
   let row = await getRow(ck);
   if (!row || ageS(row) >= FRESH_S) {
-    const wait = await mayCall(req);
+    const ipw = await ipWait(req);
+    let wait = ipw || await takeToken(), viaReserve = false;
+    // First impression: no budget and nothing cached for this cell. Serve the nearest cached area (marked by its age);
+    // only if there is none within NEAR_KM, take one call from the small first-load reserve (never past the per-IP limit).
+    if (wait && !row) {
+      row = await nearestArea(lat, lng);
+      if (row) {
+        const near = (row.body as any[]).some((s) => km(lat, lng, s.lat, s.lng) <= RAD);
+        if (!near) row = null;
+      }
+      if (!row && !ipw && !(await reserveWait())) { wait = 0; viaReserve = true; }
+    }
     if (!wait) {
       const at = new Date().toISOString();
       const j: any = await fetch(`${API}/list.php?lat=${al.toFixed(2)}&lng=${ag.toFixed(2)}&rad=${AREA_RAD}&sort=dist&type=all&apikey=${key}`)
         .then((r) => r.json()).catch(() => null);
-      await logCall('list', !!j?.ok);
+      await logCall(viaReserve ? 'reserve' : 'list', !!j?.ok); // reserve calls are counted apart in /admin
       if (j?.ok) {
         row = { key: ck, body: j.stations.map((s: any) => station(s, at)), fetched_at: at };
         await putRows([row]).catch(() => {});

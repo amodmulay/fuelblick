@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { API_URL, NOMINATIM_URL } from './config';
+import { API_URL, NOMINATIM_URL, PHOTON_URL } from './config';
 import { reportError } from './errlog';
 
 export type Fuel = 'e5' | 'e10' | 'diesel';
@@ -162,6 +162,28 @@ export async function geocode(q: string): Promise<{ lat: number; lng: number; la
   const r = await fetch(`${NOMINATIM_URL}?format=json&limit=1&countrycodes=de&q=${encodeURIComponent(q)}`);
   const j = (await r.json()) as { lat: string; lon: string; display_name: string }[];
   return j[0] ? { lat: +j[0].lat, lng: +j[0].lon, label: j[0].display_name.split(',').slice(0, 2).join(',').trim() } : null;
+}
+
+export type Place = { lat: number; lng: number; label: string };
+
+/** Typo-tolerant suggestions while typing (Photon, OpenStreetMap data, Germany only). Throws on network errors. */
+export async function suggest(q: string, signal?: AbortSignal): Promise<Place[]> {
+  const r = await fetch(`${PHOTON_URL}?lang=de&limit=6&bbox=5.8,47.2,15.1,55.1&q=${encodeURIComponent(q)}`, { signal });
+  if (!r.ok) throw new Error('suggest');
+  const j = (await r.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: Record<string, string> }[] };
+  const seen = new Set<string>();
+  const out: Place[] = [];
+  for (const f of j.features ?? []) {
+    const p = f.properties;
+    if (p.countrycode && p.countrycode !== 'DE') continue;
+    const street = p.street ? `${p.street}${p.housenumber ? ' ' + p.housenumber : ''}` : p.name;
+    const town = [p.postcode, p.city || p.district || p.county].filter(Boolean).join(' ');
+    const label = [street, town].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', ') || p.state || '';
+    if (!label || seen.has(label)) continue;
+    seen.add(label);
+    out.push({ lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], label });
+  }
+  return out;
 }
 
 export const priceOf = (s: Station, f: Fuel) => s[f];
