@@ -6,7 +6,7 @@ import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, pric
 type Loc = { lat: number; lng: number; label: string };
 
 /** Onboarding and settings: location -> fuel -> preferred station. */
-export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | null; onDone: (p: Prefs) => void; onCancel?: () => void }) {
+export default function Setup({ initial, locationOnly, onDone, onCancel }: { initial: Prefs | null; locationOnly?: boolean; onDone: (p: Prefs) => void; onCancel?: () => void }) {
   const [step, setStep] = useState(1);
   const [loc, setLoc] = useState<Loc | null>(initial);
   const [fuel, setFuel] = useState<Fuel>(initial?.fuel ?? 'e10');
@@ -31,12 +31,14 @@ export default function Setup({ initial, onDone, onCancel }: { initial: Prefs | 
     if (!navigator.geolocation) return fail('Location is not available on this device.');
     setBusy(true); setErr('');
     navigator.geolocation.getCurrentPosition(
-      (p) => { track('setup_location', { method: 'gps', ok: true }); setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'My location' }); setBusy(false); setStep(2); },
+      (p) => { track('setup_location', { method: 'gps', ok: true }); const r = { lat: p.coords.latitude, lng: p.coords.longitude, label: 'My location' }; setLoc(r); setBusy(false); next(r); },
       () => fail('Could not get your location. Type an address instead.'),
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
     );
   };
-  const pick = (r: Loc) => { setLoc(r); setSugg([]); setBusy(false); setStep(2); };
+  // Electricity mode only changes where you are: no fuel or station steps.
+  const next = (r: Loc) => { if (locationOnly && initial) onDone({ ...initial, ...r }); else setStep(2); };
+  const pick = (r: Loc) => { setLoc(r); setSugg([]); setBusy(false); next(r); };
   const search = async () => {
     if (!q.trim()) return;
     setBusy(true); setErr('');

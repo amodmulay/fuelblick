@@ -9,6 +9,11 @@ const MODE = 'tanken-mode';
 export const loadMode = (): Mode => { try { return localStorage.getItem(MODE) === 'ev' ? 'ev' : 'fuel'; } catch { return 'fuel'; } };
 export const saveMode = (m: Mode) => { try { localStorage.setItem(MODE, m); } catch { /* private mode: not remembered */ } };
 
+// The preferred charging site (a snapshot of its Site, so the hero can show even before the list is loaded).
+const PREF = 'tanken-ev-pref';
+export const loadEvPref = (): Site | null => read<Site>(PREF);
+export const saveEvPref = (s: Site | null) => { try { if (s) localStorage.setItem(PREF, JSON.stringify(s)); else localStorage.removeItem(PREF); } catch { /* not remembered */ } };
+
 export type Cost = { kwh?: number; kwhMax?: number; min?: number; session?: number };
 export type Site = { id: string; name: string; addr: string; lat: number; lng: number; kw: number; dc: boolean; n: number; free: number; cost: Cost | null };
 export type EvData = { sites: Site[]; at: string };
@@ -17,11 +22,11 @@ const CACHE = 'tanken-ev', TTL_MS = 15 * 60_000, MAX_CELLS = 4;
 type Cells = Record<string, { at: number; data: EvData }>;
 
 /** One area list per 0.05° cell, kept on the device for 15 minutes; an older copy is used when the service can't be reached. */
-export async function fetchEv(lat: number, lng: number): Promise<{ data: EvData; stale: boolean }> {
+export async function fetchEv(lat: number, lng: number, force = false): Promise<{ data: EvData; stale: boolean }> {
   const la = snap(lat), lo = snap(lng), cell = `${la},${lo}`;
   const cells = read<Cells>(CACHE) ?? {};
   const hit = cells[cell];
-  if (hit && Date.now() - hit.at < TTL_MS) return { data: hit.data, stale: false };
+  if (!force && hit && Date.now() - hit.at < TTL_MS) return { data: hit.data, stale: false };
   try {
     const r = await fetch(`${EV_URL}?lat=${la}&lng=${lo}`);
     if (!r.ok) { const e = new Error(`HTTP ${r.status}`); reportError('api:ev', e); throw e; }

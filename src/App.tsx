@@ -10,7 +10,8 @@ import { CACHE_TTL_MS } from './lib/config';
 import { fetchAmenities, tagsFor, type Anchor, type Tag } from './lib/amenities';
 import { AmenityTags } from './components/AmenityTags';
 import Electric from './components/Electric';
-import { loadMode, saveMode, type Mode } from './lib/ev';
+import { eur, KWHS, LITRES, loadFill, saveFill, type Fill } from './lib/fill';
+import { loadEvPref, loadMode, saveEvPref, saveMode, type Mode, type Site as EvSite } from './lib/ev';
 import { isNetworkError, reportError } from './lib/errlog';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, syncPush } from './lib/push';
@@ -21,17 +22,17 @@ import {
 
 export default function App() {
   const [prefs, setPrefs] = useState<Prefs | null>(loadPrefs);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<false | 'fuel' | 'ev'>(false);
   const [gate, setGate] = useState(needsConsent);
   if (gate) return <ConsentGate onDone={() => setGate(false)} />;
   if (!prefs || editing) {
-    return <Setup initial={prefs} onCancel={prefs ? () => setEditing(false) : undefined}
-      onDone={(p) => { savePrefs(p); setPrefs(p); setEditing(false); }} />;
+    return <Setup initial={prefs} locationOnly={editing === 'ev'} onCancel={prefs ? () => setEditing(false) : undefined}
+      onDone={(p) => { savePrefs(p); setPrefs(p); if (editing === 'ev') saveEvPref(null); setEditing(false); }} />;
   }
-  return <Home prefs={prefs} onChange={(p) => { savePrefs(p); setPrefs(p); }} onSetup={() => setEditing(true)} />;
+  return <Home prefs={prefs} onChange={(p) => { savePrefs(p); setPrefs(p); }} onSetup={(k) => setEditing(k ?? 'fuel')} />;
 }
 
-function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: () => void }) {
+function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: (k?: 'ev') => void }) {
   const [cache, setCache] = useState(() => loadCache(prefs));
   const [offline, setOffline] = useState<boolean | 'down'>(false);
   const [limitedUntil, setLimitedUntil] = useState<number | null>(null);
@@ -41,6 +42,10 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   const [mode, setMode] = useState<Mode>(loadMode);
   const pickMode = (m: Mode) => { if (m !== mode) track('mode_change', { to: m }); saveMode(m); setMode(m); };
   const ev = mode === 'ev';
+  const [fill, setFill] = useState<Fill>(loadFill);
+  const changeFill = (f: Fill) => { saveFill(f); setFill(f); };
+  const [evPref, setEvPref] = useState(loadEvPref);
+  const pickSite = (s: EvSite | null) => { saveEvPref(s); setEvPref(s); };
   // Where the user is now. The preferred station may be elsewhere (picked by address in setup), so the nearby list
   // follows the device when location permission was already granted, and falls back to the saved place otherwise.
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
@@ -129,19 +134,19 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
       <header className="top">
         <Kiesel className="brand-kiesel" />
         <h1 className="top-place mono">{prefs.label}</h1>
-        <SettingsButton prefs={prefs} mode={mode} onMode={pickMode} stationName={pref ? stationLabel(pref) : ''} onChange={onChange} onSetup={onSetup} />
+        <SettingsButton prefs={prefs} mode={mode} onMode={pickMode} onPickSite={() => pickSite(null)} fill={fill} onFill={changeFill} stationName={pref ? stationLabel(pref) : ''} onChange={onChange} onSetup={onSetup} />
       </header>
-      {ev && <Electric lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} />}
+      {ev && <Electric lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} pref={evPref} onPick={pickSite} kwh={fill.kwh} />}
       {!ev && offline && <p className="notice static">{offline === 'down' ? 'Price service unavailable' : 'Offline'} — showing saved prices</p>}
       {!ev && !data && !offline && !limitedUntil && <Loading />}
       {!ev && !data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
-      {!ev && data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} history={history} tags={tagsFor(pref, anchors)} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
+      {!ev && data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} liters={fill.l} history={history} tags={tagsFor(pref, anchors)} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
       {!ev && data && (<section className="block">
         <div className="label">Nearby · {here ? 'your location' : prefs.label}</div>
         <ul className="list">
-          {others.map((s) => <Near key={s.id} s={s} fuel={prefs.fuel} best={cheapest != null && priceOf(s, prefs.fuel) === cheapest} tags={tagsFor(s, anchors)} />)}
+          {others.map((s) => <Near key={s.id} s={s} fuel={prefs.fuel} liters={fill.l} best={cheapest != null && priceOf(s, prefs.fuel) === cheapest} tags={tagsFor(s, anchors)} />)}
         </ul>
       </section>)}
 
@@ -170,7 +175,7 @@ function Delta({ now, history, fuel }: { now: number | null; history: HistoryPoi
   return <span className={'delta mono ' + (up ? 'up' : 'down')} aria-label={`${up ? 'up' : 'down'} ${ct} cent`}>{up ? '▲' : '▼'} {String(ct).replace('.', ',')} ct</span>;
 }
 
-function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: HistoryPoint[] | null; tags: Tag[] }) {
+function Hero({ s, fuel, liters, history, tags }: { s: Station; fuel: Fuel; liters: number; history: HistoryPoint[] | null; tags: Tag[] }) {
   // Hours are fetched on first open when the station came from the area list (which has no hours).
   const hours = useHours(s.id, s.hours);
   const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => { if (e.currentTarget.open) hours.load(); };
@@ -178,6 +183,7 @@ function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: His
     <section className="hero">
       <div className="hero-price"><Price v={priceOf(s, fuel)} /><span className="hero-eur">€</span><Delta now={priceOf(s, fuel)} history={history} fuel={fuel} /></div>
       <h2 className="hero-name">{s.brand || s.name}</h2>
+      {priceOf(s, fuel) != null && <div className="mono small">{liters} L ≈ {eur(priceOf(s, fuel)! * liters)}</div>}
       <div className="meta mono">
         <span><span className="muted">{fuelLabel(fuel)}</span></span>
         <span><OpenTag open={s.is_open} /></span>
@@ -194,7 +200,7 @@ function Hero({ s, fuel, history, tags }: { s: Station; fuel: Fuel; history: His
 const OpenTag = ({ open }: { open: boolean }) => <span className={'tag' + (open ? ' open' : '')}>{open ? 'Open' : 'Closed'}</span>;
 
 /** Nearby row. Tap to show opening hours (fetched on demand, so the list itself costs no extra API calls). */
-function Near({ s, fuel, best, tags }: { s: Station; fuel: Fuel; best: boolean; tags: Tag[] }) {
+function Near({ s, fuel, liters, best, tags }: { s: Station; fuel: Fuel; liters: number; best: boolean; tags: Tag[] }) {
   const [open, setOpen] = useState(false);
   const hours = useHours(s.id);
   const toggle = () => {
@@ -208,14 +214,14 @@ function Near({ s, fuel, best, tags }: { s: Station; fuel: Fuel; best: boolean; 
           <span className="muted small">{address(s)}</span>
           <AmenityTags tags={tags} />
           <span className="small"><OpenTag open={s.is_open} /><span className="muted">{open ? 'hide hours' : 'opening hours'}</span></span></span>
-        <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={priceOf(s, fuel)} /></span><span className="muted small">{dist(s.dist)}</span></span>
+        <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={priceOf(s, fuel)} /></span>{priceOf(s, fuel) != null && <span className="small mono">{eur(priceOf(s, fuel)! * liters)}</span>}<span className="muted small">{dist(s.dist)}</span></span>
       </button>
       {open && <div className="near-hours"><HoursBody v={hours} /></div>}
     </li>
   );
 }
 
-function SettingsButton({ prefs, mode, onMode, stationName, onChange, onSetup }: { prefs: Prefs; mode: Mode; onMode: (m: Mode) => void; stationName: string; onChange: (p: Prefs) => void; onSetup: () => void }) {
+function SettingsButton({ prefs, mode, onMode, onPickSite, fill, onFill, stationName, onChange, onSetup }: { prefs: Prefs; mode: Mode; onMode: (m: Mode) => void; onPickSite: () => void; fill: Fill; onFill: (f: Fill) => void; stationName: string; onChange: (p: Prefs) => void; onSetup: (k?: 'ev') => void }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const pickTheme = (t: Theme) => { saveTheme(t); applyTheme(t); setTheme(t); track('theme_change', { theme: t }); };
@@ -244,6 +250,10 @@ function SettingsButton({ prefs, mode, onMode, stationName, onChange, onSetup }:
             <button aria-pressed={mode === 'ev'} onClick={() => onMode('ev')}>Electricity</button>
           </div>
           <p className="muted small">Electricity (EV charging prices) is experimental.</p>
+          <div className="label sheet-gap">{mode === 'ev' ? 'Charge amount for the total (kWh)' : 'Tank size for the total (liters)'}</div>
+          <div className="seg big" role="group" aria-label={mode === 'ev' ? 'Charge amount in kWh' : 'Tank size in liters'}>
+            {(mode === 'ev' ? KWHS : LITRES).map((n) => <button key={n} aria-pressed={(mode === 'ev' ? fill.kwh : fill.l) === n} onClick={() => onFill(mode === 'ev' ? { ...fill, kwh: n } : { ...fill, l: n })}>{n}</button>)}
+          </div>
           <div className="label sheet-gap">Appearance</div>
           <div className="seg big" role="group" aria-label="Appearance">
             {THEMES.map((t) => <button key={t.id} aria-pressed={theme === t.id} onClick={() => pickTheme(t.id)}>{t.label}</button>)}
@@ -270,7 +280,10 @@ function SettingsButton({ prefs, mode, onMode, stationName, onChange, onSetup }:
           <div className="label sheet-gap">Location</div>
           <p className="muted">{prefs.label}</p>
           <div className="actions">
-            <button className="btn" data-track="change_location" onClick={() => { setOpen(false); onSetup(); }}>Change location or station</button>
+            {mode === 'ev' ? (<>
+              <button className="btn" data-track="change_site" onClick={() => { setOpen(false); onPickSite(); }}>Change preferred charging site</button>
+              <button className="btn" data-track="change_location" onClick={() => { setOpen(false); onSetup('ev'); }}>Change location</button>
+            </>) : <button className="btn" data-track="change_location" onClick={() => { setOpen(false); onSetup(); }}>Change location or station</button>}
             <button className="btn" onClick={() => setOpen(false)}>Close</button>
           </div>
         </div>

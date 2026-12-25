@@ -185,6 +185,11 @@ function Dashboard() {
           <Tile label="Installed" v={fmtInt(f.events.find((x) => x.k === 'installed')?.events ?? 0)} />
           <Tile label="Install: not now" v={fmtInt(f.events.find((x) => x.k === 'install_later')?.events ?? 0)} />
         </div>
+        <div className="tiles">
+          <Tile label="Electricity views" v={fmtInt(f.events.find((x) => x.k === 'ev_view')?.events ?? 0)} hint="loaded charging lists in the selected range" />
+          <Tile label="Electricity users" v={fmtInt(f.events.find((x) => x.k === 'ev_view')?.users ?? 0)} hint="people with at least one charging list; maximum-stats users only" />
+          <Tile label="Switched to electricity" v={fmtInt(f.events.find((x) => x.k === 'mode_change')?.events ?? 0)} hint="mode changes (to electricity or back to fuel)" />
+        </div>
         <p className="muted small">Install prompt, plain counts: no person, no place. Installed counts the browser's install event (also from the menu); iOS gives none.</p>
         <div className="grid2">
           <div><h3 className="sub">Events (users)</h3><Bars title="Events by users" items={f.events.map((x) => ({ label: x.k, value: x.users }))} /></div>
