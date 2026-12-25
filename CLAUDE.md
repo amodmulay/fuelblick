@@ -29,6 +29,7 @@ Keep the implementation lightweight. Avoid unnecessary dependencies.
 - Follow existing project conventions.
 - Codebase reading: start with `docs/CODEMAP.md` (which file does what, where to change what). Open only the files it points to, and use `Grep -n` plus `Read` with offset/limit on the big ones (`App.tsx`, `Admin.tsx`, `api.tsx`, `fuel.ts`, `theme.css`) instead of reading them whole. If the map seems wrong or outdated, read the code and fix the map.
 - When you add, remove or rename a file or a public function, update `docs/CODEMAP.md` in the same change.
+- When a change affects architecture, API contracts, security, caching or operational behaviour, update `docs/architecture.md` (and the matching CLAUDE.md section). Skip this for trivial UI changes.
 
 Preferred model allocation:
 - Opus: Complex architecture and reasoning.
@@ -40,6 +41,7 @@ Preferred model allocation:
 ### Backend
 
 - `api/fuel.ts` is the only client-facing endpoint for Tankerkönig.
+- `api/suggest.ts`: address suggestions via LocationIQ (not Tankerkönig; key only in Vercel env `LOCATIONIQ_API_KEY`, Sensitive; per-client and app-wide limits, never log the typed text).
 - `api/push-check.ts` and `api/hours-backfill.ts` (cron, one `detail.php` per run, only in quiet moments; fills and monthly refreshes opening hours) also make upstream requests.
 - All upstream requests MUST obtain a token through `api/_lib/upstream.ts`.
 - Global upstream rate limit: 1 request/minute, fail closed.

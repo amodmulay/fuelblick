@@ -17,14 +17,16 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
   const [stations, setStations] = useState<Station[] | null>(null);
 
   const [sugg, setSugg] = useState<Loc[]>([]);
+  const [by, setBy] = useState<'locationiq' | 'photon'>('locationiq');
+  const [suggErr, setSuggErr] = useState(false);
 
   useEffect(() => { track('setup_start', { edit: !!initial }); }, [initial]);
   // Suggestions while typing: after a short pause, from 3 characters; a newer keystroke cancels the older request.
   useEffect(() => {
     const t = q.trim();
-    if (t.length < 3) { setSugg([]); return; }
+    if (t.length < 3) { setSugg([]); setSuggErr(false); return; }
     const ac = new AbortController();
-    const id = setTimeout(() => { suggest(t, ac.signal).then(setSugg).catch(() => {}); }, 300);
+    const id = setTimeout(() => { suggest(t, ac.signal).then((r) => { setSugg(r.items); setBy(r.by); setSuggErr(false); }).catch((e) => { if (!ac.signal.aborted) { setSugg([]); setSuggErr(true); } void e; }); }, 300);
     return () => { clearTimeout(id); ac.abort(); };
   }, [q]);
   const fail = (m: string) => { setErr(m); setBusy(false); };
@@ -84,6 +86,8 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
             ))}
           </ul>
         )}
+        {sugg.length > 0 && by === 'locationiq' && <p className="muted small"><a href="https://locationiq.com/?ref=link-back" target="_blank" rel="noopener noreferrer">Search by LocationIQ.com</a></p>}
+        {suggErr && !sugg.length && <p className="muted small">Suggestions are unavailable right now. Type the full address and press Search.</p>}
         {!initial && (<p className="muted small">
           {onPrivacy && <><button className="linkbtn" onClick={onPrivacy}>Back to privacy choice</button> · </>}
           <button className="linkbtn" onClick={confirmClear}>Start over (clear saved data)</button></p>)}

@@ -19,10 +19,10 @@ Browser → our `/api/*` only (never Tankerkönig) → Supabase `fuel_cache` (5 
 | `components/InstallPrompt.tsx` | Bottom install card, `installed` / `install_later` counts | install |
 | `components/Chart.tsx` | Fixed-height price trend (from local history) | chart |
 | `components/AmenityTags.tsx`, `Kiesel.tsx`, `Loading.tsx`, `Splash.tsx`, `ErrorBoundary.tsx` | small UI pieces (amenity icons + chain chip, mascot, spinner, splash overlay, error boundary) | |
-| `lib/api.tsx` | Types (`Station`, `Prefs`, `Fuel`…), prefs/cache (localStorage), `fetchStations` (+ `RateLimited`, `ServiceDown`), opening hours (`fetchHours` 30-day cache, `useHours`, `HoursBody`, `OpeningHours`), price history, `geocode` (Nominatim) and `suggest` (Photon), `Price` (pump style 1,79⁹), `ago`, `address`, `stationLabel`, `dist`, `snap`, `km`, `read` | data layer |
+| `lib/api.tsx` | Types (`Station`, `Prefs`, `Fuel`…), prefs/cache (localStorage), `fetchStations` (+ `RateLimited`, `ServiceDown`), opening hours (`fetchHours` 30-day cache, `useHours`, `HoursBody`, `OpeningHours`), price history, `geocode` (Nominatim) and `suggest` (/api/suggest, Photon as backup), `Price` (pump style 1,79⁹), `ago`, `address`, `stationLabel`, `dist`, `snap`, `km`, `read` | data layer |
 | `lib/ev.ts` | Mode (`loadMode/saveMode`), preferred charging site (`loadEvPref/saveEvPref`), `fetchEv` (15 min device cache), `rank`, `kwhText`, `extraText` | EV data |
 | `lib/fill.ts` | Fill-up size (default 50 L / 30 kWh), `eur` | totals |
-| `lib/config.ts` | `API_URL`, `EV_URL`, `AMENITIES_URL`, `CACHE_TTL_MS` (60 s), `NOMINATIM_URL`, `PHOTON_URL` | endpoints |
+| `lib/config.ts` | `API_URL`, `EV_URL`, `AMENITIES_URL`, `CACHE_TTL_MS` (60 s), `NOMINATIM_URL`, `SUGGEST_URL`, `PHOTON_URL` | endpoints |
 | `lib/analytics.ts` | Consent-gated tracker: `track`, `tracker`, `MIN_EVENTS`, `startAnalytics`, click tracking via `data-track` | adding an event |
 | `lib/push.ts` | Price-drop notifications (`enablePush`, `disablePush`, `syncPush`, per-day choice) | notifications |
 | `lib/amenities.ts` | `fetchAmenities`, `tagsFor`, `matchStation` | amenities |
@@ -44,11 +44,13 @@ Browser → our `/api/*` only (never Tankerkönig) → Supabase `fuel_cache` (5 
 | `push.ts` | Subscribe/unsubscribe push (no upstream) |
 | `ev.ts` | `/api/ev` charging sites + tariffs from MobiData BW (CDN 15 min) |
 | `amenities.ts` | `/api/amenities` from Supabase |
+| `suggest.ts` | `/api/suggest?q=` address suggestions from LocationIQ (key `LOCATIONIQ_API_KEY`), per-client + app-wide limits, 1 h CDN cache |
 | `track.ts` | Analytics ingest (`_lib/ingest.ts`: `EVENT_NAMES`, `MIN_EVENTS`, `COUNT_ONLY`, `handleTrack`) |
 | `log-error.ts` | Client error reports (`AREAS` must match `ErrorArea`) |
 | `_lib/upstream.ts` | `takeToken()` (global 1/min), `logCall()` |
 | `_lib/station.ts` | Station shape, `HOURS_MAX_S` (30 d), `hoursStale` |
 | `_lib/sb.ts` | Supabase REST helper (service role) |
+| `_lib/ratelimit.ts` | `clientWait` (per-IP, hashed), `globalWait` on `rate_hit` |
 | `_lib/errlog.ts` | `logServerError`, `clean`, `recordError` |
 | `_lib/ev.ts` | OCPDB `SOURCES`, `costOf`, `toSite` |
 | `_lib/amenities.ts` | OSM → anchors mapping (pure; also used by `scripts/`) |

@@ -3,10 +3,11 @@
 **Does the front end call Tankerkönig directly?** No. The app in the browser only ever calls our own backend,
 `/api/fuel`, a Vercel serverless function (`api/fuel.ts`). That function is the only code that knows the Tankerkönig
 API key (a Vercel environment variable) and the only code that calls Tankerkönig. Vercel's CDN caches each answer for
-5 minutes, so many users in the same area share one upstream call. The one external service the browser does call
-directly is OpenStreetMap Nominatim, to turn a typed address into coordinates during setup. Prices, preferences and
-the trend history are kept on the phone in `localStorage`; the only server-side database is Supabase, and it holds
-analytics only, never prices.
+5 minutes, so many users in the same area share one upstream call. The only external services the browser calls
+directly are Photon (suggestions while typing an address) and OpenStreetMap Nominatim (the exact search), during setup.
+Preferences and the trend history are kept on the phone in `localStorage`. The only server-side database is Supabase. It
+holds the shared price cache (`fuel_cache`), the Tankerkönig call log and gate, per-client rate limits, push
+subscriptions, the error log, station amenities and the analytics events.
 
 `/api/amenities` reads OSM-derived rows from `station_amenities`; no upstream call.
 
@@ -36,7 +37,7 @@ flowchart TB
 
   TK["Tankerkönig API<br/>(MTS-K prices)"]
   NOM["Nominatim<br/>(OpenStreetMap geocoding)"]
-  SB[("Supabase Postgres<br/>events, admins, upstream_calls")]
+  SB[("Supabase Postgres<br/>fuel_cache, events, upstream_calls, push_subs, amenities, errors")]
   ADMIN["/admin page<br/>(supabase-js, signed-in admin)"]
 
   SW -. serves shell .-> UI

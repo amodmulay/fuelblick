@@ -13,8 +13,8 @@
 // 4. Stations: detail.php only when a station is first seen (or its hours are > 30 days old). Price refreshes use
 //    prices.php, batching up to 10 recently wanted stale stations into one call (detail.php is not for polling).
 // 5. Vercel CDN in front (keyed on the canonical URL only), plus a per-IP limiter so one client can't take every token.
-import { createHmac } from 'node:crypto';
 import { logServerError } from './_lib/errlog.js';
+import { clientWait } from './_lib/ratelimit.js';
 import { sb, sbConf } from './_lib/sb.js';
 import { HOURS_MAX_S, num, station } from './_lib/station.js';
 import { API, logCall, takeToken } from './_lib/upstream.js';
@@ -46,17 +46,8 @@ const tooMany = (s: number) => {
   return r;
 };
 
-// Per-client limit, checked only before using a token. The IP is HMAC-hashed and rows expire within an hour.
-async function ipWait(req: Request): Promise<number> {
-  const c = sbConf();
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip');
-  if (!c || !ip) return 0;
-  const key = createHmac('sha256', c.sk).update(ip).digest('base64url').slice(0, 22);
-  try {
-    const n = Number(await sb('rpc/rate_hit', { method: 'POST', body: JSON.stringify({ p_key: key, p_limit: RATE_MAX, p_window_s: RATE_WINDOW_S }) }));
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  } catch { return 0; }
-}
+// Per-client limit, checked only before using a token (api/_lib/ratelimit.ts).
+const ipWait = (req: Request) => clientWait(req, '', RATE_MAX, RATE_WINDOW_S);
 /** 0 = may call upstream now; else seconds to wait. */
 async function mayCall(req: Request) {
   const w = await ipWait(req);

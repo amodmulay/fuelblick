@@ -33,10 +33,12 @@ export default function Privacy() {
         Legal basis: Art. 6 (1) (a) GDPR (your choice to turn them on).</p>
 
       <h2>4. Place search</h2>
-      <p>Only if you type an address, postcode or city, your browser sends the text typed so far (from three characters on, while you type) and your
-        IP address directly to Photon, a search service run by komoot GmbH (Germany), to show suggestions. If you press Search and there is no suggestion,
-        the text is sent to Nominatim, run by the OpenStreetMap Foundation (United Kingdom; adequacy decision of the EU). Using GPS instead sends nothing
-        to them. We do not receive or store the text. Legal basis: Art. 6 (1) (b) GDPR.
+      <p>Only if you type an address, postcode or city, the text typed so far (from three characters on, while you type) is sent to our server,
+        which passes it on to the search service LocationIQ (locationiq.com) to show suggestions. LocationIQ receives the text and the address of
+        our server, not your IP address. We do not store or log the text. If that service does not answer, your browser asks Photon, run by komoot GmbH
+        (Germany), directly instead; Photon then receives the text and your IP address. If you press Search and there is no suggestion, the text is
+        sent to Nominatim, run by the OpenStreetMap Foundation (United Kingdom; adequacy decision of the EU), the same way. Using GPS instead sends
+        nothing to them. Legal basis: Art. 6 (1) (b) GDPR.
         <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">OSMF privacy policy</a>.</p>
 
       <h2>5. Usage statistics</h2>
