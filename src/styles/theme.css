@@ -62,6 +62,7 @@ h1, h2 { font-weight: 500; margin: 0; }
 .notice.err { border-style: dashed; }
 .tag { border: 1px solid var(--rule); padding: 0 0.4rem; font-size: 0.72rem; margin-right: 0.5rem; }
 .tag.open { border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.fill { color: var(--accent); } /* estimated cost of a fill-up: same orange as "Open" */
 .near-btn { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .near-hours, .hero-hours { margin-top: 0.35rem; }
 .hours { display: flex; flex-direction: column; }

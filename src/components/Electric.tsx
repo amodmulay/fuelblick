@@ -69,7 +69,7 @@ function Hero({ s, kwh }: { s: Row; kwh: number }) {
     <section className="hero">
       <div className="hero-price">{s.cost?.kwh != null ? <Price v={s.cost.kwh} /> : <span className="muted">–</span>}<span className="hero-eur">€/kWh</span></div>
       <h2 className="hero-name">{s.name}</h2>
-      {total(s, kwh) != null && <div className="mono small">{kwh} kWh ≈ {eur(total(s, kwh)!)}</div>}
+      {total(s, kwh) != null && <div className="mono small fill">{kwh} kWh ≈ {eur(total(s, kwh)!)}</div>}
       <div className="meta mono">
         <span><span className="muted">{techText(s)}</span></span>
         <span><span className="muted">Free</span> {s.free}/{s.n}</span>
@@ -95,7 +95,7 @@ function Near({ s, kwh, best, onPick }: { s: Row; kwh: number; best: boolean; on
           <span className="small mono">{techText(s)} · {s.free}/{s.n} free</span>
           {s.cost && extraText(s.cost) && <span className="muted small">{extraText(s.cost)}</span>}</span>
         <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={s.cost?.kwh ?? null} /></span>
-          {total(s, kwh) != null && <span className="small mono">{eur(total(s, kwh)!)}</span>}
+          {total(s, kwh) != null && <span className="small mono fill">{eur(total(s, kwh)!)}</span>}
           <span className="muted small">€/kWh · {dist(s.dist)}</span></span>
       </button>
       {open && <div className="near-hours"><button className="btn" onClick={onPick}>Make this my preferred site</button></div>}

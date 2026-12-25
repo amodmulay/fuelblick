@@ -185,7 +185,7 @@ function Hero({ s, fuel, liters, history, tags }: { s: Station; fuel: Fuel; lite
     <section className="hero">
       <div className="hero-price"><Price v={priceOf(s, fuel)} /><span className="hero-eur">€</span><Delta now={priceOf(s, fuel)} history={history} fuel={fuel} /></div>
       <h2 className="hero-name">{s.brand || s.name}</h2>
-      {priceOf(s, fuel) != null && <div className="mono small">{liters} L ≈ {eur(priceOf(s, fuel)! * liters)}</div>}
+      {priceOf(s, fuel) != null && <div className="mono small fill">{liters} L ≈ {eur(priceOf(s, fuel)! * liters)}</div>}
       <div className="meta mono">
         <span><span className="muted">{fuelLabel(fuel)}</span></span>
         <span><OpenTag open={s.is_open} /></span>
@@ -216,7 +216,7 @@ function Near({ s, fuel, liters, best, tags }: { s: Station; fuel: Fuel; liters:
           <span className="muted small">{address(s)}</span>
           <AmenityTags tags={tags} />
           <span className="small"><OpenTag open={s.is_open} /><span className="muted">{open ? 'hide hours' : 'opening hours'}</span></span></span>
-        <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={priceOf(s, fuel)} /></span>{priceOf(s, fuel) != null && <span className="small mono">{eur(priceOf(s, fuel)! * liters)}</span>}<span className="muted small">{dist(s.dist)}</span></span>
+        <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={priceOf(s, fuel)} /></span>{priceOf(s, fuel) != null && <span className="small mono fill">{eur(priceOf(s, fuel)! * liters)}</span>}<span className="muted small">{dist(s.dist)}</span></span>
       </button>
       {open && <div className="near-hours"><HoursBody v={hours} /></div>}
     </li>
