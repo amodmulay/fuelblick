@@ -27,6 +27,8 @@ Keep the implementation lightweight. Avoid unnecessary dependencies.
 - Always run `npm run build` once after completing a change.
 - Run targeted tests when changing business logic, API behaviour, caching, rate limiting or security-sensitive code.
 - Follow existing project conventions.
+- Codebase reading: start with `docs/CODEMAP.md` (which file does what, where to change what). Open only the files it points to, and use `Grep -n` plus `Read` with offset/limit on the big ones (`App.tsx`, `Admin.tsx`, `api.tsx`, `fuel.ts`, `theme.css`) instead of reading them whole. If the map seems wrong or outdated, read the code and fix the map.
+- When you add, remove or rename a file or a public function, update `docs/CODEMAP.md` in the same change.
 
 Preferred model allocation:
 - Opus: Complex architecture and reasoning.
