@@ -154,7 +154,7 @@ h1, h2 { font-weight: 500; margin: 0; }
 
 /* Start splash: shown on app open only (about 2.5 s): the bouncing Kiesel and a large "Tanken" side by side. */
 .splash-overlay { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: calc(2rem + env(safe-area-inset-top)) 1.25rem calc(2rem + env(safe-area-inset-bottom)); }
-.splash-body { margin: auto; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 1rem; }
+.splash-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; }
 .splash-overlay .mascot { width: clamp(72px, 22vw, 110px); height: clamp(72px, 22vw, 110px); flex: none; }
 .splash-name { margin: 0; font-size: clamp(3rem, 15vw, 5.5rem); font-weight: 500; line-height: 1; letter-spacing: -0.02em; }
 @keyframes mascot-jump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
@@ -164,3 +164,4 @@ h1, h2 { font-weight: 500; margin: 0; }
 .amen-i { display: inline-flex; }
 .amen .amen-chain { margin: 0; color: var(--text); }
 .amen-hero { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--rule); }
+.splash-greeting { margin: 0; font-size: 1.25rem; text-align: center; max-width: 20em; line-height: 1.35; }
