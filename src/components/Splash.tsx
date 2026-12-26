@@ -18,8 +18,9 @@ export default function Splash({ children }: { children: ReactNode }) {
         <div className="splash-overlay" role="dialog" aria-label="Tanken">
           <div className="splash-body">
             <Mascot className="mascot-jump" />
-            <p className="splash-name">Tanken</p>
+            <p className="splash-greeting">Hi, I&apos;m Kiesel. Welcome to Refueling Intelligently.</p>
           </div>
+          <p className="splash-name">Tanken</p>
         </div>
       )}
     </>
