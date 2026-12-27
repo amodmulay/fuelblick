@@ -112,6 +112,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   useEffect(() => { if (loaded) void fetchAmenities(base.lat, base.lng).then(setAnchors); }, [base.lat, base.lng, loaded]);
 
   const data = cache?.data;
+  const live = !offline && !limitedUntil; // dot: orange + pulsing once fresh prices are showing, black when they're a saved copy
   const pref = data?.preferred ?? null;
   const rest = (data?.stations ?? []).filter((s) => s.id !== prefs.stationId).sort((a, b) => a.dist - b.dist);
   // Order: the 2 cheapest, then the closest station of the preferred brand, then the rest by distance.
@@ -146,12 +147,14 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
       </header>
       {parking ? <Parking lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} located={!!here} onClose={() => window.history.back()} /> : (<>
       <button className="park-open" data-track="parking" onClick={openParking}><span className="p-sign" aria-hidden="true">P</span><b>Find parking</b><span className="muted" aria-hidden="true">→</span></button>
+      {!ev && data && <p className="loc-status mono">
+        <span className={'loc-dot' + (live ? ' live' : '')} aria-hidden="true" />{here ? 'your location' : 'your preferred location'}</p>}
       {ev && <Electric lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} pref={evPref} onPick={pickSite} kwh={fill.kwh} />}
       {!ev && offline && <p className="notice static">{offline === 'down' ? 'Price service unavailable' : 'Offline'} — showing saved prices</p>}
       {!ev && !data && !offline && !limitedUntil && <Loading />}
       {!ev && !data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
-      {!ev && data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} liters={fill.l} history={history} tags={tagsFor(pref, anchors)} fromHere={!!here} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
+      {!ev && data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} liters={fill.l} history={history} tags={tagsFor(pref, anchors)} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
       {!ev && data && (<section className="block">
         <div className="label">Nearby · {here ? 'your location' : prefs.label}</div>
@@ -186,7 +189,7 @@ function Delta({ now, history, fuel }: { now: number | null; history: HistoryPoi
   return <span className={'delta mono ' + (up ? 'up' : 'down')} aria-label={`${up ? 'up' : 'down'} ${ct} cent`}>{up ? '▲' : '▼'} {String(ct).replace('.', ',')} ct</span>;
 }
 
-function Hero({ s, fuel, liters, history, tags, fromHere }: { s: Station; fuel: Fuel; liters: number; history: HistoryPoint[] | null; tags: Tag[]; fromHere: boolean }) {
+function Hero({ s, fuel, liters, history, tags }: { s: Station; fuel: Fuel; liters: number; history: HistoryPoint[] | null; tags: Tag[] }) {
   // Hours are fetched on first open when the station came from the area list (which has no hours).
   const hours = useHours(s.id, s.hours);
   const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => { if (e.currentTarget.open) hours.load(); };
@@ -198,7 +201,7 @@ function Hero({ s, fuel, liters, history, tags, fromHere }: { s: Station; fuel: 
       <div className="meta mono">
         <span><span className="muted">{fuelLabel(fuel)}</span></span>
         <span><OpenTag open={s.is_open} /></span>
-        <span><span className="muted">Dist</span> {dist(s.dist)}{fromHere && <span className="hint">your location</span>}</span>
+        <span><span className="muted">Dist</span> {dist(s.dist)}</span>
         <span><span className="muted">Upd</span> {ago(s.price_at)}</span>
       </div>
       <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}<MapLink lat={s.lat} lng={s.lng}>{address(s)}</MapLink></div>
