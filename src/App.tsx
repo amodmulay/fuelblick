@@ -150,7 +150,7 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
       {!ev && !data && !offline && !limitedUntil && <Loading />}
       {!ev && !data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
-      {!ev && data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} liters={fill.l} history={history} tags={tagsFor(pref, anchors)} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
+      {!ev && data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} liters={fill.l} history={history} tags={tagsFor(pref, anchors)} fromHere={!!here} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
       {!ev && data && (<section className="block">
         <div className="label">Nearby · {here ? 'your location' : prefs.label}</div>
@@ -185,7 +185,7 @@ function Delta({ now, history, fuel }: { now: number | null; history: HistoryPoi
   return <span className={'delta mono ' + (up ? 'up' : 'down')} aria-label={`${up ? 'up' : 'down'} ${ct} cent`}>{up ? '▲' : '▼'} {String(ct).replace('.', ',')} ct</span>;
 }
 
-function Hero({ s, fuel, liters, history, tags }: { s: Station; fuel: Fuel; liters: number; history: HistoryPoint[] | null; tags: Tag[] }) {
+function Hero({ s, fuel, liters, history, tags, fromHere }: { s: Station; fuel: Fuel; liters: number; history: HistoryPoint[] | null; tags: Tag[]; fromHere: boolean }) {
   // Hours are fetched on first open when the station came from the area list (which has no hours).
   const hours = useHours(s.id, s.hours);
   const onToggle = (e: SyntheticEvent<HTMLDetailsElement>) => { if (e.currentTarget.open) hours.load(); };
@@ -197,7 +197,7 @@ function Hero({ s, fuel, liters, history, tags }: { s: Station; fuel: Fuel; lite
       <div className="meta mono">
         <span><span className="muted">{fuelLabel(fuel)}</span></span>
         <span><OpenTag open={s.is_open} /></span>
-        <span><span className="muted">Dist</span> {dist(s.dist)}</span>
+        <span><span className="muted">Dist</span> {dist(s.dist)}{fromHere && <span className="hint">your location</span>}</span>
         <span><span className="muted">Upd</span> {ago(s.price_at)}</span>
       </div>
       <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}{address(s)}</div>
