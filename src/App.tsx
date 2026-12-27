@@ -10,11 +10,9 @@ import { analyticsEnabled, track, tracker } from './lib/analytics';
 import { CACHE_TTL_MS } from './lib/config';
 import { fetchAmenities, tagsFor, type Anchor, type Tag } from './lib/amenities';
 import { AmenityTags } from './components/AmenityTags';
-import Electric from './components/Electric';
 import Parking from './components/Parking';
-import { eur, KWHS, LITRES, loadFill, saveFill, type Fill } from './lib/fill';
+import { eur, LITRES, loadFill, saveFill, type Fill } from './lib/fill';
 import { confirmClear } from './lib/reset';
-import { loadEvPref, loadMode, saveEvPref, saveMode, type Mode, type Site as EvSite } from './lib/ev';
 import { isNetworkError, reportError } from './lib/errlog';
 import { applyTheme, loadTheme, saveTheme, THEMES, type Theme } from './lib/theme';
 import { disablePush, enablePush, loadPerDay, PER_DAY_OPTIONS, pushOn, savePerDay, syncPush } from './lib/push';
@@ -25,35 +23,30 @@ import {
 
 export default function App() {
   const [prefs, setPrefs] = useState<Prefs | null>(loadPrefs);
-  const [editing, setEditing] = useState<false | 'fuel' | 'ev'>(false);
+  const [editing, setEditing] = useState(false);
   const [gate, setGate] = useState(needsConsent);
   const [again, setAgain] = useState(false); // privacy choice reopened from the first setup screen
   if (gate) return <ConsentGate repeat={again} onDone={() => setGate(false)} />;
-  if (!prefs || editing) {
-    return <Setup initial={prefs} onPrivacy={!prefs && analyticsEnabled() ? () => { setAgain(true); setGate(true); } : undefined} locationOnly={editing === 'ev'} onCancel={prefs ? () => setEditing(false) : undefined}
-      onDone={(p) => { savePrefs(p); setPrefs(p); if (editing === 'ev') saveEvPref(null); setEditing(false); }} />;
+  // No station: set up for electricity prices, which are archived (archive/ev-prices). Those people pick a station now.
+  if (!prefs?.stationId || editing) {
+    return <Setup initial={prefs} onPrivacy={!prefs && analyticsEnabled() ? () => { setAgain(true); setGate(true); } : undefined} onCancel={prefs?.stationId ? () => setEditing(false) : undefined}
+      onDone={(p) => { savePrefs(p); setPrefs(p); setEditing(false); }} />;
   }
-  return <Home prefs={prefs} onChange={(p) => { savePrefs(p); setPrefs(p); }} onSetup={(k) => setEditing(k ?? 'fuel')} />;
+  return <Home prefs={prefs} onChange={(p) => { savePrefs(p); setPrefs(p); }} onSetup={() => setEditing(true)} />;
 }
 
-function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: (k?: 'ev') => void }) {
+function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs) => void; onSetup: () => void }) {
   const [cache, setCache] = useState(() => loadCache(prefs));
   const [offline, setOffline] = useState<boolean | 'down'>(false);
   const [limitedUntil, setLimitedUntil] = useState<number | null>(null);
   const [history, setHistory] = useState<HistoryPoint[] | null>(null);
   const [anchors, setAnchors] = useState<Anchor[]>([]);
-  // Fuel or electricity (EV charging prices). A device setting of its own, so fuel prefs, push and stats are untouched.
-  const [mode, setMode] = useState<Mode>(loadMode);
-  const pickMode = (m: Mode) => { if (m !== mode) track('mode_change', { to: m }); saveMode(m); setMode(m); };
-  const ev = mode === 'ev';
   // Parking replaces the price screen while open. It is a history entry, so the phone's back button closes it.
   const [parking, setParking] = useState(false);
   useEffect(() => { const onPop = () => setParking(false); addEventListener('popstate', onPop); return () => removeEventListener('popstate', onPop); }, []);
   const openParking = () => { window.history.pushState({ parking: true }, ''); setParking(true); scrollTo(0, 0); };
   const [fill, setFill] = useState<Fill>(loadFill);
   const changeFill = (f: Fill) => { saveFill(f); setFill(f); };
-  const [evPref, setEvPref] = useState(loadEvPref);
-  const pickSite = (s: EvSite | null) => { saveEvPref(s); setEvPref(s); };
   // Where the user is now. The preferred station may be elsewhere (picked by address in setup), so the nearby list
   // follows the device when location permission was already granted, and falls back to the saved place otherwise.
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
@@ -138,35 +131,34 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   return (
     <main className="screen home"><div className="measure">
       <InstallPrompt />
-      {!ev && !parking && limitedUntil && <p className="notice err static">Price service busy, showing saved prices.
+      {!parking && limitedUntil && <p className="notice err static">Price service busy, showing saved prices.
         Try again after {new Date(limitedUntil).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.</p>}
       <header className="top">
         <Kiesel className="brand-kiesel" />
         <h1 className="top-place mono">{prefs.label}</h1>
-        <SettingsButton prefs={prefs} mode={mode} onMode={pickMode} onPickSite={() => pickSite(null)} fill={fill} onFill={changeFill} stationName={pref ? stationLabel(pref) : ''} onChange={onChange} onSetup={onSetup} />
+        <SettingsButton prefs={prefs} fill={fill} onFill={changeFill} stationName={pref ? stationLabel(pref) : ''} onChange={onChange} onSetup={onSetup} />
       </header>
       {parking ? <Parking lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} located={!!here} onClose={() => window.history.back()} /> : (<>
       <button className="park-open" data-track="parking" onClick={openParking}><span className="p-sign" aria-hidden="true">P</span><b>Find parking</b><span className="muted" aria-hidden="true">→</span></button>
-      {!ev && data && <p className="loc-status mono">
+      {data && <p className="loc-status mono">
         <span className={'loc-dot' + (live ? ' live' : '')} aria-hidden="true" />{here ? 'your location' : 'your preferred location'}</p>}
-      {ev && <Electric lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} pref={evPref} onPick={pickSite} kwh={fill.kwh} />}
-      {!ev && offline && <p className="notice static">{offline === 'down' ? 'Price service unavailable' : 'Offline'} — showing saved prices</p>}
-      {!ev && !data && !offline && !limitedUntil && <Loading />}
-      {!ev && !data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
+      {offline && <p className="notice static">{offline === 'down' ? 'Price service unavailable' : 'Offline'} — showing saved prices</p>}
+      {!data && !offline && !limitedUntil && <Loading />}
+      {!data && (offline || !!limitedUntil) && <p className="muted">No saved prices yet.</p>}
 
-      {!ev && data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} liters={fill.l} history={history} tags={tagsFor(pref, anchors)} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
+      {data && (pref ? <Hero key={pref.id} s={pref} fuel={prefs.fuel} liters={fill.l} history={history} tags={tagsFor(pref, anchors)} /> : <p className="muted">Preferred station not found. Choose another in settings.</p>)}
 
-      {!ev && data && (<section className="block">
+      {data && (<section className="block">
         <div className="label">Nearby · {here ? 'your location' : prefs.label}</div>
         <ul className="list">
           {others.map((s) => <Near key={s.id} s={s} fuel={prefs.fuel} liters={fill.l} best={cheapest != null && priceOf(s, prefs.fuel) === cheapest} tags={tagsFor(s, anchors)} />)}
         </ul>
       </section>)}
 
-      {!ev && <Chart history={history} fuel={prefs.fuel} />}
+      <Chart history={history} fuel={prefs.fuel} />
       </>)}
       <footer className="foot">
-        {!ev && !parking && <div className="foot-row">
+        {!parking && <div className="foot-row">
           <span className="mono muted">{servedTime ? `Updated ${servedTime}` : ''}</span>
           <button className="btn box" disabled={loading} onClick={() => { track('manual_refresh'); void refresh(true); }}>{loading ? 'Refreshing…' : 'Refresh'}</button>
         </div>}
@@ -235,7 +227,7 @@ function Near({ s, fuel, liters, best, tags }: { s: Station; fuel: Fuel; liters:
   );
 }
 
-function SettingsButton({ prefs, mode, onMode, onPickSite, fill, onFill, stationName, onChange, onSetup }: { prefs: Prefs; mode: Mode; onMode: (m: Mode) => void; onPickSite: () => void; fill: Fill; onFill: (f: Fill) => void; stationName: string; onChange: (p: Prefs) => void; onSetup: (k?: 'ev') => void }) {
+function SettingsButton({ prefs, fill, onFill, stationName, onChange, onSetup }: { prefs: Prefs; fill: Fill; onFill: (f: Fill) => void; stationName: string; onChange: (p: Prefs) => void; onSetup: () => void }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const pickTheme = (t: Theme) => { saveTheme(t); applyTheme(t); setTheme(t); track('theme_change', { theme: t }); };
@@ -260,13 +252,11 @@ function SettingsButton({ prefs, mode, onMode, onPickSite, fill, onFill, station
         <div className="sheet" role="dialog" aria-label="Settings" onClick={(e) => e.stopPropagation()}>
           <div className="label">Fuel type</div>
           <div className="seg big" role="group" aria-label="Fuel type">
-            {FUELS.map((f) => <button key={f.id} aria-pressed={mode === 'fuel' && prefs.fuel === f.id} onClick={() => { onMode('fuel'); if (f.id !== prefs.fuel) { track('fuel_change', { from: prefs.fuel, to: f.id }); onChange({ ...prefs, fuel: f.id }); } }}>{f.label}</button>)}
-            <button aria-pressed={mode === 'ev'} onClick={() => onMode('ev')}>Electricity</button>
+            {FUELS.map((f) => <button key={f.id} aria-pressed={prefs.fuel === f.id} onClick={() => { if (f.id !== prefs.fuel) { track('fuel_change', { from: prefs.fuel, to: f.id }); onChange({ ...prefs, fuel: f.id }); } }}>{f.label}</button>)}
           </div>
-          <p className="muted small">Electricity (EV charging prices) is experimental.</p>
-          <div className="label sheet-gap">{mode === 'ev' ? 'Charge amount for the total (kWh)' : 'Tank size for the total (liters)'}</div>
-          <div className="seg big" role="group" aria-label={mode === 'ev' ? 'Charge amount in kWh' : 'Tank size in liters'}>
-            {(mode === 'ev' ? KWHS : LITRES).map((n) => <button key={n} aria-pressed={(mode === 'ev' ? fill.kwh : fill.l) === n} onClick={() => onFill(mode === 'ev' ? { ...fill, kwh: n } : { ...fill, l: n })}>{n}</button>)}
+          <div className="label sheet-gap">Tank size for the total (liters)</div>
+          <div className="seg big" role="group" aria-label="Tank size in liters">
+            {LITRES.map((n) => <button key={n} aria-pressed={fill.l === n} onClick={() => onFill({ l: n })}>{n}</button>)}
           </div>
           <div className="label sheet-gap">Appearance</div>
           <div className="seg big" role="group" aria-label="Appearance">
@@ -297,10 +287,7 @@ function SettingsButton({ prefs, mode, onMode, onPickSite, fill, onFill, station
           <div className="label sheet-gap">Location</div>
           <p className="muted">{prefs.label}</p>
           <div className="actions">
-            {mode === 'ev' ? (<>
-              <button className="btn" data-track="change_site" onClick={() => { setOpen(false); onPickSite(); }}>Change preferred charging site</button>
-              <button className="btn" data-track="change_location" onClick={() => { setOpen(false); onSetup('ev'); }}>Change location</button>
-            </>) : <button className="btn" data-track="change_location" onClick={() => { setOpen(false); onSetup(); }}>Change location or station</button>}
+            <button className="btn" data-track="change_location" onClick={() => { setOpen(false); onSetup(); }}>Change location or station</button>
             <button className="btn" onClick={() => setOpen(false)}>Close</button>
           </div>
         </div>

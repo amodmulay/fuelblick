@@ -2,17 +2,15 @@ import Kiesel from './Kiesel';
 import { useEffect, useState } from 'react';
 import { track } from '../lib/analytics';
 import { confirmClear } from '../lib/reset';
-import { saveEvPref, saveMode } from '../lib/ev';
 import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, priceOf, useSuggestions, type Fuel, type Prefs, type Station } from '../lib/api';
 
 type Loc = { lat: number; lng: number; label: string };
 
 /** Onboarding and settings: location -> fuel -> preferred station. */
-export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCancel }: { initial: Prefs | null; locationOnly?: boolean; onPrivacy?: () => void; onDone: (p: Prefs) => void; onCancel?: () => void }) {
+export default function Setup({ initial, onPrivacy, onDone, onCancel }: { initial: Prefs | null; onPrivacy?: () => void; onDone: (p: Prefs) => void; onCancel?: () => void }) {
   const [step, setStep] = useState(1);
   const [loc, setLoc] = useState<Loc | null>(initial);
   const [fuel, setFuel] = useState<Fuel>(initial?.fuel ?? 'e10');
-  const [ev, setEv] = useState(false); // chose electricity on the fuel step
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -26,14 +24,12 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
     if (!navigator.geolocation) return fail('Location is not available on this device.');
     setBusy(true); setErr('');
     navigator.geolocation.getCurrentPosition(
-      (p) => { track('setup_location', { method: 'gps', ok: true }); const r = { lat: p.coords.latitude, lng: p.coords.longitude, label: 'My location' }; setLoc(r); setBusy(false); next(r); },
+      (p) => { track('setup_location', { method: 'gps', ok: true }); pick({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'My location' }); },
       () => fail('Could not get your location. Type an address instead.'),
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
     );
   };
-  // Electricity mode only changes where you are: no fuel or station steps.
-  const next = (r: Loc) => { if (locationOnly && initial) onDone({ ...initial, ...r }); else setStep(2); };
-  const pick = (r: Loc) => { setLoc(r); setBusy(false); next(r); };
+  const pick = (r: Loc) => { setLoc(r); setBusy(false); setStep(2); };
   const search = async () => {
     if (!q.trim()) return;
     setBusy(true); setErr('');
@@ -48,13 +44,6 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
   };
   const toStations = async () => {
     if (!loc) return;
-    if (ev) {
-      // Electricity needs no station: remember the place, switch the app to electricity and finish.
-      track('setup_fuel', { fuel: 'ev' }); track('setup_done', { edit: !!initial });
-      saveMode('ev'); saveEvPref(null);
-      onDone(initial ? { ...initial, ...loc } : { ...loc, fuel, stationId: '' });
-      return;
-    }
     track('setup_fuel', { fuel });
     setStep(3); setStations(null); setErr('');
     try { setStations((await fetchStations({ ...loc, stationId: '' })).data.stations); }
@@ -97,11 +86,9 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
         <h2 className="sec">Which fuel?</h2>
         <p className="muted small">{loc?.label}</p>
         <div className="seg big" role="group" aria-label="Fuel type">
-          {FUELS.map((f) => <button key={f.id} aria-pressed={!ev && fuel === f.id} onClick={() => { setEv(false); setFuel(f.id); }}>{f.label}</button>)}
-          <button aria-pressed={ev} onClick={() => setEv(true)}>Electricity *</button>
+          {FUELS.map((f) => <button key={f.id} aria-pressed={fuel === f.id} onClick={() => setFuel(f.id)}>{f.label}</button>)}
         </div>
-        <div className="actions"><button className="btn" onClick={() => setStep(1)}>Back</button><button className="btn solid" onClick={() => void toStations()}>{ev ? 'Done' : 'Next'}</button></div>
-        <p className="muted small">* Electricity is currently experimental due to patchy information available from providers.</p>
+        <div className="actions"><button className="btn" onClick={() => setStep(1)}>Back</button><button className="btn solid" onClick={() => void toStations()}>Next</button></div>
       </>)}
 
       {step === 3 && (<>

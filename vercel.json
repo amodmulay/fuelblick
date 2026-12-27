@@ -41,9 +41,6 @@
       ]
     }
   ],
-  "functions": {
-    "api/ev.ts": { "maxDuration": 30 }
-  },
   "trailingSlash": false,
   "rewrites": [
     {

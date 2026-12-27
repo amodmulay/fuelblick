@@ -41,7 +41,7 @@ Preferred model allocation:
 ### Backend
 
 - `api/fuel.ts` is the only client-facing endpoint for Tankerkönig.
-- Vercel Hobby allows 12 serverless functions: every `.ts` directly in `api/` counts (now 10). Tests and helpers go in `api/_lib/`.
+- Vercel Hobby allows 12 serverless functions: every `.ts` directly in `api/` counts (now 9). Tests and helpers go in `api/_lib/`.
 - `api/suggest.ts`: address suggestions via LocationIQ (not Tankerkönig; key only in Vercel env `LOCATIONIQ_API_KEY`, Sensitive; per-client and app-wide limits, never log the typed text).
 - `api/parking.ts`: car parks (OSM table `parking_places` + live free spaces from MobiData BW, openly licensed sources only; own limits, no Tankerkönig token). See `docs/parking.md`.
 - `api/push-check.ts` and `api/hours-backfill.ts` (cron, one `detail.php` per run, only in quiet moments; fills and monthly refreshes opening hours) also make upstream requests.
@@ -73,6 +73,10 @@ Preferred model allocation:
 Whenever adding a `track()` event, update BOTH the privacy documentation and the server-side ingest allowlist.
 
 Migrations are currently applied manually through the Supabase SQL editor.
+
+### Archive
+
+- `archive/ev-prices/`: EV charging prices (Electricity mode), removed 2026-12-27 because cars show them. Not built or deployed; see its README before reviving.
 
 ### Other
 

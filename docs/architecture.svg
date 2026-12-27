@@ -14,7 +14,7 @@ svg text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:currentC
 <text class="z" x="34" y="40" text-anchor="start">DEVICE · installable PWA in the browser</text>
 <rect class="box" x="40" y="55" width="290" height="80" rx="4"/>
 <text class="t" x="50" y="74">React app (src/)</text>
-<text class="s" x="50" y="91">Home · Setup · Settings · Electricity</text>
+<text class="s" x="50" y="91">Home · Setup · Settings · Parking</text>
 <text class="s" x="50" y="105">no router, no state library</text>
 <rect class="box" x="350" y="55" width="220" height="80" rx="4"/>
 <text class="t" x="360" y="74">Service worker</text>
@@ -23,7 +23,7 @@ svg text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:currentC
 <rect class="box" x="590" y="55" width="330" height="80" rx="4"/>
 <text class="t" x="600" y="74">localStorage</text>
 <text class="s" x="600" y="91">prefs · price cache 60 s · history</text>
-<text class="s" x="600" y="105">hours 30 d · EV cells 15 min · fill-up size</text>
+<text class="s" x="600" y="105">hours 30 d · parking 5 min · fill-up size</text>
 <rect class="box" x="940" y="55" width="260" height="80" rx="4"/>
 <text class="t" x="950" y="74">/admin page (lazy)</text>
 <text class="s" x="950" y="91">supabase-js sign-in</text>
@@ -42,7 +42,7 @@ svg text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:currentC
 <text class="s" x="292" y="186" text-anchor="end">GET /api/* (ours only)</text>
 <rect class="cdn" x="330" y="175" width="580" height="42" rx="4"/>
 <text class="t" x="344" y="193" text-anchor="start">Vercel CDN</text>
-<text class="s" x="344" y="209" text-anchor="start">caches GET answers: fuel ≤ 5 min · ev 15 min · suggest 1 h</text>
+<text class="s" x="344" y="209" text-anchor="start">caches GET answers: fuel ≤ 5 min · parking 5 min · suggest 1 h</text>
 <polyline class="ln" points="620,217 620,250" fill="none" marker-end="url(#a)"/>
 <text class="s" x="628" y="242" text-anchor="start">on a miss</text>
 <rect class="zone" x="330" y="250" width="580" height="620" rx="6"/>
@@ -63,8 +63,8 @@ svg text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:currentC
 <text class="t" x="360" y="536">api/push</text>
 <text class="s" x="360" y="553">subscribe / unsubscribe, stores the subscription</text>
 <rect class="box" x="350" y="575" width="540" height="48" rx="4"/>
-<text class="t" x="360" y="594">api/ev</text>
-<text class="s" x="360" y="611">charging sites + tariffs · no key, no token</text>
+<text class="t" x="360" y="594">api/parking</text>
+<text class="s" x="360" y="611">car parks + live free spaces · no Tankerkönig token</text>
 <rect class="box" x="350" y="633" width="540" height="48" rx="4"/>
 <text class="t" x="360" y="652">api/suggest</text>
 <text class="s" x="360" y="669">address suggestions · limits per client and app-wide · text never logged</text>
@@ -131,7 +131,7 @@ svg text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:currentC
 <text class="s" x="30" y="553">web-push with VAPID keys</text>
 <rect class="ext" x="20" y="575" width="260" height="48" rx="4"/>
 <text class="t" x="30" y="594">MobiData BW</text>
-<text class="s" x="30" y="611">open charge-point data, no key</text>
+<text class="s" x="30" y="611">open live parking data, no key</text>
 <rect class="ext" x="20" y="633" width="260" height="48" rx="4"/>
 <text class="t" x="30" y="652">LocationIQ</text>
 <text class="s" x="30" y="669">autocomplete, key only on the server</text>
