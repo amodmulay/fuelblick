@@ -16,6 +16,11 @@ export default function About() {
       <p>Charging prices (Electricity): ad-hoc prices that charging operators publish under the EU AFIR rules, collected and republished by{' '}
         <a href="https://www.mobidata-bw.de" target="_blank" rel="noopener noreferrer">MobiData BW</a> (Open Charge Point Database). Only sources with an open
         licence are used (CC0 or CC BY 4.0), among them Eco-Movement and EnBW (CC BY 4.0). Prices are shown as published, including VAT, without guarantee.</p>
+      <p>Parking: car parks © OpenStreetMap contributors,{' '}
+        <a href="https://overturemaps.org" target="_blank" rel="noopener noreferrer">Overture Maps Foundation</a>, ODbL, stored in our database. Live free spaces come from cities and operators, collected by{' '}
+        <a href="https://www.mobidata-bw.de/dataset/gebuendelte-parkdaten-bw" target="_blank" rel="noopener noreferrer">MobiData BW</a>{' '}
+        (<a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener noreferrer">Datenlizenz Deutschland – Namensnennung – 2.0</a> or CC BY 4.0).
+        The providers are named below each list. Tanken combines both sources and hides occupancy older than 30 minutes. Without guarantee; the signs on site apply.</p>
       <p>Place search: <a href="https://locationiq.com/?ref=link-back" target="_blank" rel="noopener noreferrer">Search by LocationIQ.com</a>,{' '}
         <a href="https://photon.komoot.io" target="_blank" rel="noopener noreferrer">Photon</a> (komoot) and{' '}
         <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener noreferrer">Nominatim</a>,

@@ -7,4 +7,4 @@ export const OPERATOR = {
   country: 'Germany',
   email: '<contact email>',
 };
-export const LEGAL_UPDATED = '11 December 2026';
+export const LEGAL_UPDATED = '27 December 2026';

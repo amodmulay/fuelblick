@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { track } from '../lib/analytics';
 import { confirmClear } from '../lib/reset';
 import { saveEvPref, saveMode } from '../lib/ev';
-import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, priceOf, suggest, type Fuel, type Prefs, type Station } from '../lib/api';
+import { FUELS, Price, address, dist, stationLabel, fetchStations, geocode, priceOf, useSuggestions, type Fuel, type Prefs, type Station } from '../lib/api';
 
 type Loc = { lat: number; lng: number; label: string };
 
@@ -18,19 +18,9 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
   const [err, setErr] = useState('');
   const [stations, setStations] = useState<Station[] | null>(null);
 
-  const [sugg, setSugg] = useState<Loc[]>([]);
-  const [by, setBy] = useState<'locationiq' | 'photon'>('locationiq');
-  const [suggErr, setSuggErr] = useState(false);
+  const { items: sugg, by, failed: suggErr } = useSuggestions(q);
 
   useEffect(() => { track('setup_start', { edit: !!initial }); }, [initial]);
-  // Suggestions while typing: after a short pause, from 3 characters; a newer keystroke cancels the older request.
-  useEffect(() => {
-    const t = q.trim();
-    if (t.length < 3) { setSugg([]); setSuggErr(false); return; }
-    const ac = new AbortController();
-    const id = setTimeout(() => { suggest(t, ac.signal).then((r) => { setSugg(r.items); setBy(r.by); setSuggErr(false); }).catch((e) => { if (!ac.signal.aborted) { setSugg([]); setSuggErr(true); } void e; }); }, 300);
-    return () => { clearTimeout(id); ac.abort(); };
-  }, [q]);
   const fail = (m: string) => { setErr(m); setBusy(false); };
   const useGps = () => {
     if (!navigator.geolocation) return fail('Location is not available on this device.');
@@ -43,7 +33,7 @@ export default function Setup({ initial, locationOnly, onPrivacy, onDone, onCanc
   };
   // Electricity mode only changes where you are: no fuel or station steps.
   const next = (r: Loc) => { if (locationOnly && initial) onDone({ ...initial, ...r }); else setStep(2); };
-  const pick = (r: Loc) => { setLoc(r); setSugg([]); setBusy(false); next(r); };
+  const pick = (r: Loc) => { setLoc(r); setBusy(false); next(r); };
   const search = async () => {
     if (!q.trim()) return;
     setBusy(true); setErr('');
