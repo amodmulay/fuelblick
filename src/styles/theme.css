@@ -1,5 +1,6 @@
 :root {
   --accent: #D97757; /* Claude Code orange: marks the cheapest station */
+  --park: #3D6690; --park-ink: #F4F2EC; /* toned-down parking-sign blue, fixed across themes so the P sign stays recognisable */
   --bg: #EDEBE6; --text: #1C1C1A; --muted: #5E5C57; --rule: #C9C6BE; --noise: 0.035;
   --font-latin: 'Literata', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, 'Roboto Mono', Consolas, monospace;
@@ -63,7 +64,13 @@ h1, h2 { font-weight: 500; margin: 0; }
 .tag { border: 1px solid var(--rule); padding: 0 0.4rem; font-size: 0.72rem; margin-right: 0.5rem; }
 .tag.open { border-color: var(--accent); color: var(--accent); font-weight: 500; }
 .fill { color: var(--accent); } /* estimated cost of a fill-up: same orange as "Open" */
-.hint { color: var(--accent); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; margin-left: 0.4rem; } /* clarifies a value some users misread, e.g. distance from current location */
+/* Top-right status: which location the prices below are for, and whether they're a fresh fetch or a saved copy. */
+.loc-status { display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; margin: 0.5rem 0 0.9rem; color: var(--muted); font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.loc-dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--text); }
+/* Amod approved this one exception to "no animations": a live fetch gets a pulsing orange dot, a saved copy a plain dark one. */
+.loc-dot.live { background: var(--accent); animation: loc-pulse 1.6s ease-in-out infinite !important; }
+@keyframes loc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .loc-dot.live { animation: none !important; } }
 .near-btn { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .near-hours, .hero-hours { margin-top: 0.35rem; }
 .hours { display: flex; flex-direction: column; }
@@ -168,7 +175,7 @@ h1, h2 { font-weight: 500; margin: 0; }
 .splash-greeting { margin: 0; font-size: 1.25rem; text-align: center; max-width: 20em; line-height: 1.35; }
 
 /* Parking */
-.p-sign { flex: none; width: 2rem; height: 2rem; display: grid; place-items: center; background: var(--text); color: var(--bg); font-family: var(--font-mono); font-weight: 500; }
+.p-sign { flex: none; width: 2rem; height: 2rem; display: grid; place-items: center; background: var(--park); color: var(--park-ink); font-family: var(--font-mono); font-weight: 500; }
 .park-open { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.6rem 0; margin-bottom: 1rem; font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--rule); text-align: left; cursor: pointer; }
 .park-open b { flex: 1; }
 .near-btn.park { text-decoration: none; }
