@@ -11,6 +11,9 @@ subscriptions, the error log, station amenities and the analytics events.
 
 `/api/amenities` reads OSM-derived rows from `station_amenities`; no upstream call.
 
+`/api/parking` joins OSM car parks from `parking_places` with live free spaces from MobiData BW (`docs/parking.md`). It never calls
+Tankerkönig. Limits: 0.05° grid, 5 min CDN cache (1 min when one half failed), 30 upstream calls/min app-wide, 30 requests/5 min per client.
+
 ![Overview](architecture.svg)
 
 ## 1. Overview

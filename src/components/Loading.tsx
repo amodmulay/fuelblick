@@ -11,11 +11,11 @@ export function Mascot({ className = '' }: { className?: string }) {
 }
 
 // Same layout as before the mascot change: the old "Loading prices…" line, with the mascot above it.
-export default function Loading() {
+export default function Loading({ what = 'prices' }: { what?: string }) {
   return (
     <section className="loading" role="status" aria-live="polite">
       <div className="loading-mascot"><Mascot className="mascot-bounce" /></div>
-      <p className="muted">Loading prices…</p>
+      <p className="muted">Loading {what}…</p>
     </section>
   );
 }

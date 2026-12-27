@@ -41,8 +41,9 @@ Preferred model allocation:
 ### Backend
 
 - `api/fuel.ts` is the only client-facing endpoint for Tankerkönig.
-- Vercel Hobby allows 12 serverless functions: every `.ts` directly in `api/` counts (now 9). Tests and helpers go in `api/_lib/`.
+- Vercel Hobby allows 12 serverless functions: every `.ts` directly in `api/` counts (now 10). Tests and helpers go in `api/_lib/`.
 - `api/suggest.ts`: address suggestions via LocationIQ (not Tankerkönig; key only in Vercel env `LOCATIONIQ_API_KEY`, Sensitive; per-client and app-wide limits, never log the typed text).
+- `api/parking.ts`: car parks (OSM table `parking_places` + live free spaces from MobiData BW, openly licensed sources only; own limits, no Tankerkönig token). See `docs/parking.md`.
 - `api/push-check.ts` and `api/hours-backfill.ts` (cron, one `detail.php` per run, only in quiet moments; fills and monthly refreshes opening hours) also make upstream requests.
 - All upstream requests MUST obtain a token through `api/_lib/upstream.ts`.
 - Global upstream rate limit: 1 request/minute, fail closed.

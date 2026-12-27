@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_URL, NOMINATIM_URL, PHOTON_URL, SUGGEST_URL } from './config';
-import { reportError } from './errlog';
+import { reportError, type ErrorArea } from './errlog';
 
 export type Fuel = 'e5' | 'e10' | 'diesel';
 export const FUELS: { id: Fuel; label: string }[] = [
@@ -78,6 +78,27 @@ export async function fetchStations(p: Pick<Prefs, 'lat' | 'lng' | 'stationId'>)
   const c: Cache = { key: keyOf(p), at: Date.now(), data: { preferred, stations, servedAt: area.servedAt } };
   localStorage.setItem(CACHE, JSON.stringify(c));
   return c;
+}
+
+const MAX_CELLS = 4;
+/** One area answer per 0.05° cell (`url?lat=&lng=`), kept on the device for `ttlMs`; an older copy is used when the service can't be reached. */
+export async function fetchCell<T>(o: { url: string; store: string; ttlMs: number; area: ErrorArea; ok: (d: T) => boolean }, lat: number, lng: number, force = false): Promise<{ data: T; stale: boolean }> {
+  const la = snap(lat), lo = snap(lng), cell = `${la},${lo}`;
+  const cells = read<Record<string, { at: number; data: T }>>(o.store) ?? {};
+  const hit = cells[cell];
+  if (!force && hit && Date.now() - hit.at < o.ttlMs) return { data: hit.data, stale: false };
+  try {
+    const r = await fetch(`${o.url}?lat=${la}&lng=${lo}`);
+    if (!r.ok) { const e = new Error(`HTTP ${r.status}`); reportError(o.area, e); throw e; }
+    const data = (await r.json()) as T;
+    if (!o.ok(data)) throw new Error('bad response');
+    const kept = Object.entries({ ...cells, [cell]: { at: Date.now(), data } }).sort((a, b) => b[1].at - a[1].at).slice(0, MAX_CELLS);
+    try { localStorage.setItem(o.store, JSON.stringify(Object.fromEntries(kept))); } catch { /* storage full: skip */ }
+    return { data, stale: false };
+  } catch (e) {
+    if (hit) return { data: hit.data, stale: true };
+    throw e;
+  }
 }
 
 // Opening hours for any station, on demand (tap). Uses the same 5-min CDN-cached ?id= endpoint, and keeps
@@ -175,6 +196,19 @@ export async function suggest(q: string, signal?: AbortSignal): Promise<Suggesti
     if (r.ok) return { items: ((await r.json()) as { items: Place[] }).items, by: 'locationiq' };
   } catch (e) { if (signal?.aborted) throw e; }
   return { items: await photon(q, signal), by: 'photon' };
+}
+
+/** Suggestions for the text being typed: after a short pause, from 3 characters; a newer keystroke cancels the older request. */
+export function useSuggestions(q: string) {
+  const [s, setS] = useState<Suggestions & { failed: boolean }>({ items: [], by: 'locationiq', failed: false });
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 3) { setS((o) => ({ ...o, items: [], failed: false })); return; }
+    const ac = new AbortController();
+    const id = setTimeout(() => { suggest(t, ac.signal).then((r) => setS({ ...r, failed: false })).catch(() => { if (!ac.signal.aborted) setS((o) => ({ ...o, items: [], failed: true })); }); }, 300);
+    return () => { clearTimeout(id); ac.abort(); };
+  }, [q]);
+  return s;
 }
 
 async function photon(q: string, signal?: AbortSignal): Promise<Place[]> {

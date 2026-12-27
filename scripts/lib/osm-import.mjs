@@ -22,12 +22,15 @@ function bboxCentre(ring) {
 }
 
 /**
- * GeoJSON Feature with id 'n<digits>' or 'w<digits>' (osmium --add-unique-id=type_id) -> element for buildAnchorRows.
+ * GeoJSON Feature with id 'n<digits>', 'w<digits>' or 'a<digits>' (osmium --add-unique-id=type_id) -> element for buildAnchorRows.
+ * osmium numbers areas itself: 'a' + 2 × way id, or 'a' + 2 × relation id + 1. They become 'w…' / 'r…' here.
  * Points as they are; polygons by the bbox centre of their first ring. Returns null for anything else.
  */
 export function featureToEl(f) {
-  const m = typeof f?.id === 'string' ? /^([nw])(\d+)$/.exec(f.id) : null;
+  const m = typeof f?.id === 'string' ? /^([nwa])(\d+)$/.exec(f.id) : null;
   if (!m) return null;
+  const n = Number(m[2]), type = m[1] === 'n' ? 'node' : m[1] === 'a' && n % 2 ? 'relation' : 'way';
+  const id = m[1] === 'a' ? Math.floor(n / 2) : n;
   const g = f.geometry;
   let c = null;
   if (g?.type === 'Point') c = g.coordinates;
@@ -36,7 +39,17 @@ export function featureToEl(f) {
   if (!Array.isArray(c)) return null;
   const lon = c[0], lat = c[1];
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  return { type: m[1] === 'n' ? 'node' : 'way', id: Number(m[2]), osmId: f.id, lat, lon, tags: f.properties ?? {} };
+  return { type, id, osmId: `${type[0]}${id}`, lat, lon, tags: f.properties ?? {} };
+}
+
+/** Area in m² of a polygon's outer ring (the first one of a multipolygon); 0 for a point. */
+export function ringArea(g) {
+  const ring = g?.type === 'Polygon' ? g.coordinates?.[0] : g?.type === 'MultiPolygon' ? g.coordinates?.[0]?.[0] : null;
+  if (!Array.isArray(ring) || ring.length < 4) return 0;
+  const [x0, y0] = ring[0], ky = 111_195, kx = ky * Math.cos((y0 * Math.PI) / 180);
+  let a = 0;
+  for (let i = 1; i < ring.length; i++) a += (ring[i - 1][0] - x0) * (ring[i][1] - y0) - (ring[i][0] - x0) * (ring[i - 1][1] - y0);
+  return Math.abs(a / 2) * kx * ky;
 }
 
 /** Shop names worth showing: known convenience/food chains at a station (generic '... Shop' names are dropped). Anything else within 60 m is a neighbour (hairdresser, car dealer, ...). */
