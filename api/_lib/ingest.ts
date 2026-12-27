@@ -4,10 +4,10 @@ import { isBot, parseUA } from './ua.js';
 
 export const EVENT_NAMES = new Set([
   'app_open', 'consent_set', 'setup_start', 'setup_location', 'setup_fuel', 'setup_station', 'setup_done',
-  'price_view', 'list_view', 'fuel_change', 'theme_change', 'offline_shown', 'installed', 'click', 'ev_view', 'mode_change', 'install_later', 'parking_view',
+  'price_view', 'list_view', 'fuel_change', 'theme_change', 'offline_shown', 'installed', 'click', 'install_later', 'parking_view',
 ]);
 /** Events accepted without an anon_id (minimum consent level). Keep in sync with src/lib/analytics.ts. */
-export const MIN_EVENTS = new Set(['app_open', 'consent_set', 'price_view', 'list_view', 'ev_view', 'parking_view', 'installed', 'install_later']);
+export const MIN_EVENTS = new Set(['app_open', 'consent_set', 'price_view', 'list_view', 'parking_view', 'installed', 'install_later']);
 /** Bare counters: stored without any id or place, at either consent level (install prompt: accepted or "Not now"). */
 export const COUNT_ONLY = new Set(['installed', 'install_later']);
 export const MAX_EVENTS = 50, MAX_PROPS = 2048, MAX_BODY = 128 * 1024;

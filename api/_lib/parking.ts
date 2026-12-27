@@ -18,7 +18,7 @@ export type Source = { id: number; uid: string; name?: string; attribution_licen
 /** Sources without a stated licence that MobiData BW has confirmed as open (by uid). Empty until they answer. */
 const CONFIRMED = new Set<string>();
 const OPEN = /\bCC\b|creative commons|dl-de|datenlizenz deutschland/i;
-/** Source id -> provider name, only for sources with an open licence (the same rule as SOURCES in ev.ts). */
+/** Source id -> provider name, only for sources with an open licence. */
 export const openSources = (all: Source[]) => new Map(all.filter((s) => OPEN.test(s.attribution_license ?? '') || CONFIRMED.has(s.uid))
   .map((s) => [s.id, s.attribution_contributor || s.name || s.uid] as const));
 
