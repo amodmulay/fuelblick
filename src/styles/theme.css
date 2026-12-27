@@ -65,7 +65,7 @@ h1, h2 { font-weight: 500; margin: 0; }
 .tag.open { border-color: var(--accent); color: var(--accent); font-weight: 500; }
 .fill { color: var(--accent); } /* estimated cost of a fill-up: same orange as "Open" */
 /* Top-right status: which location the prices below are for, and whether they're a fresh fetch or a saved copy. */
-.loc-status { display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; margin: 0.5rem 0 0.9rem; color: var(--muted); font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.loc-status { display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; margin: -0.5rem 0 0.9rem; color: var(--muted); font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; }
 .loc-dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--text); }
 /* Amod approved this one exception to "no animations": a live fetch gets a pulsing orange dot, a saved copy a plain dark one. */
 .loc-dot.live { background: var(--accent); animation: loc-pulse 1.6s ease-in-out infinite !important; }

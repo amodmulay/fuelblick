@@ -144,10 +144,10 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
         <h1 className="top-place mono">{prefs.label}</h1>
         <SettingsButton prefs={prefs} mode={mode} onMode={pickMode} onPickSite={() => pickSite(null)} fill={fill} onFill={changeFill} stationName={pref ? stationLabel(pref) : ''} onChange={onChange} onSetup={onSetup} />
       </header>
-      {!ev && !parking && data && <p className="loc-status mono">
-        <span className={'loc-dot' + (live ? ' live' : '')} aria-hidden="true" />{here ? 'your location' : 'your preferred location'}</p>}
       {parking ? <Parking lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} located={!!here} onClose={() => window.history.back()} /> : (<>
       <button className="park-open" data-track="parking" onClick={openParking}><span className="p-sign" aria-hidden="true">P</span><b>Find parking</b><span className="muted" aria-hidden="true">→</span></button>
+      {!ev && data && <p className="loc-status mono">
+        <span className={'loc-dot' + (live ? ' live' : '')} aria-hidden="true" />{here ? 'your location' : 'your preferred location'}</p>}
       {ev && <Electric lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} pref={evPref} onPick={pickSite} kwh={fill.kwh} />}
       {!ev && offline && <p className="notice static">{offline === 'down' ? 'Price service unavailable' : 'Offline'} — showing saved prices</p>}
       {!ev && !data && !offline && !limitedUntil && <Loading />}
