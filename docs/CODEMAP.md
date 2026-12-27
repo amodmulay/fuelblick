@@ -19,6 +19,7 @@ Browser → our `/api/*` only (never Tankerkönig) → Supabase `fuel_cache` (5 
 | `components/Consent.tsx` | Privacy dialog (Maximum/Minimum), `chooseLevel`, `needsConsent` | consent |
 | `components/InstallPrompt.tsx` | Bottom install card, `installed` / `install_later` counts | install |
 | `components/Chart.tsx` | Fixed-height price trend (from local history) | chart |
+| `components/MapLink.tsx` | `MapLink` (address that opens driving directions), `mapsUrl` (Apple Maps on Apple devices, Google Maps elsewhere) | navigation links |
 | `components/AmenityTags.tsx`, `Kiesel.tsx`, `Loading.tsx`, `Splash.tsx`, `ErrorBoundary.tsx` | small UI pieces (amenity icons + chain chip, mascot, spinner, splash overlay, error boundary) | |
 | `lib/api.tsx` | Types (`Station`, `Prefs`, `Fuel`…), prefs/cache (localStorage), `fetchStations` (+ `RateLimited`, `ServiceDown`), opening hours (`fetchHours` 30-day cache, `useHours`, `HoursBody`, `OpeningHours`), price history, `geocode` (Nominatim) and `suggest` (/api/suggest, Photon as backup) + `useSuggestions`, `fetchCell` (per-cell device cache, used by EV and parking), `Price` (pump style 1,79⁹), `ago`, `address`, `stationLabel`, `dist`, `snap`, `km`, `read` | data layer |
 | `lib/ev.ts` | Mode (`loadMode/saveMode`), preferred charging site (`loadEvPref/saveEvPref`), `fetchEv` (15 min device cache), `rank`, `kwhText`, `extraText` | EV data |
