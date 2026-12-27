@@ -71,7 +71,9 @@ h1, h2 { font-weight: 500; margin: 0; }
 .loc-dot.live { background: var(--accent); animation: loc-pulse 1.6s ease-in-out infinite !important; }
 @keyframes loc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .loc-dot.live { animation: none !important; } }
-.near-btn { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.near-btn { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; cursor: pointer; }
+.near-name { background: none; border: 0; padding: 0; font: inherit; font-weight: bold; color: inherit; text-align: left; cursor: pointer; }
+.maplink { align-self: flex-start; padding: 0.3rem 0; text-underline-offset: 3px; } /* padding: easier to tap */
 .near-hours, .hero-hours { margin-top: 0.35rem; }
 .hours { display: flex; flex-direction: column; }
 

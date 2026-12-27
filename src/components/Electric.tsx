@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Kiesel from './Kiesel';
 import Loading from './Loading';
+import MapLink from './MapLink';
 import { Price, dist, km } from '../lib/api';
 import { track } from '../lib/analytics';
 import { eur } from '../lib/fill';
@@ -75,7 +76,7 @@ function Hero({ s, kwh }: { s: Row; kwh: number }) {
         <span><span className="muted">Free</span> {s.free}/{s.n}</span>
         <span><span className="muted">Dist</span> {dist(s.dist)}</span>
       </div>
-      <div className="muted small hero-addr">{s.addr}</div>
+      <div className="muted small hero-addr"><MapLink lat={s.lat} lng={s.lng}>{s.addr}</MapLink></div>
       {s.cost && (s.cost.kwhMax != null || extraText(s.cost)) && (
         <div className="muted small">{s.cost.kwhMax != null ? `Up to ${kwhText({ kwh: s.cost.kwhMax })} €/kWh depending on plug or time. ` : ''}{extraText(s.cost)}</div>
       )}
@@ -89,15 +90,15 @@ function Near({ s, kwh, best, onPick }: { s: Row; kwh: number; best: boolean; on
   const [open, setOpen] = useState(false);
   return (
     <li className={'near' + (best ? ' best' : '')}>
-      <button className="near-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="srow-main"><b>{s.name}</b>
-          <span className="muted small">{s.addr}</span>
+      <div className="near-btn" onClick={() => setOpen((o) => !o)}>
+        <span className="srow-main"><button className="near-name" aria-expanded={open}>{s.name}</button>
+          <MapLink lat={s.lat} lng={s.lng}>{s.addr}</MapLink>
           <span className="small mono">{techText(s)} · {s.free}/{s.n} free</span>
           {s.cost && extraText(s.cost) && <span className="muted small">{extraText(s.cost)}</span>}</span>
         <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={s.cost?.kwh ?? null} /></span>
           {total(s, kwh) != null && <span className="small mono fill">{kwh} kWh = {eur(total(s, kwh)!)}</span>}
           <span className="muted small">€/kWh · {dist(s.dist)}</span></span>
-      </button>
+      </div>
       {open && <div className="near-hours"><button className="btn" onClick={onPick}>Make this my preferred site</button></div>}
     </li>
   );

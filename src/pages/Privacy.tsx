@@ -23,6 +23,8 @@ export default function Privacy() {
         Tankerkönig; your location is first rounded to a grid of about 5 km and your IP address is not passed on.
         Station amenities (such as shops or car washes) come from an OpenStreetMap extract stored in our own database; your rounded grid cell is only used to look them up there, and nothing is sent to OpenStreetMap.
         In Electricity mode, charging prices are fetched through our own server from MobiData BW in the same way: only your rounded grid cell is used and your IP address is not passed on.
+        If you tap an address, Apple Maps (Apple devices) or Google Maps (all others) opens with that place as the destination; we do not pass on your location, and that provider's own privacy policy applies.
+        To enforce a fair-use limit on price requests, a keyed hash of your IP address (not the address itself) is stored with
         Find parking works the same way: car parks come from our own database and free spaces from MobiData BW, asked only for your rounded grid cell.
         If you tap a car park, Google Maps opens with that car park as the destination; from then on Google LLC / Google Ireland Ltd. processes your data (such as your IP address and location) under its own{' '}
         <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>. Nothing is sent to Google before you tap.
