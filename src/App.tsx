@@ -10,6 +10,7 @@ import { CACHE_TTL_MS } from './lib/config';
 import { fetchAmenities, tagsFor, type Anchor, type Tag } from './lib/amenities';
 import { AmenityTags } from './components/AmenityTags';
 import Electric from './components/Electric';
+import Parking from './components/Parking';
 import { eur, KWHS, LITRES, loadFill, saveFill, type Fill } from './lib/fill';
 import { confirmClear } from './lib/reset';
 import { loadEvPref, loadMode, saveEvPref, saveMode, type Mode, type Site as EvSite } from './lib/ev';
@@ -44,6 +45,10 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   const [mode, setMode] = useState<Mode>(loadMode);
   const pickMode = (m: Mode) => { if (m !== mode) track('mode_change', { to: m }); saveMode(m); setMode(m); };
   const ev = mode === 'ev';
+  // Parking replaces the price screen while open. It is a history entry, so the phone's back button closes it.
+  const [parking, setParking] = useState(false);
+  useEffect(() => { const onPop = () => setParking(false); addEventListener('popstate', onPop); return () => removeEventListener('popstate', onPop); }, []);
+  const openParking = () => { window.history.pushState({ parking: true }, ''); setParking(true); scrollTo(0, 0); };
   const [fill, setFill] = useState<Fill>(loadFill);
   const changeFill = (f: Fill) => { saveFill(f); setFill(f); };
   const [evPref, setEvPref] = useState(loadEvPref);
@@ -131,13 +136,15 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
   return (
     <main className="screen home"><div className="measure">
       <InstallPrompt />
-      {!ev && limitedUntil && <p className="notice err static">Price service busy, showing saved prices.
+      {!ev && !parking && limitedUntil && <p className="notice err static">Price service busy, showing saved prices.
         Try again after {new Date(limitedUntil).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.</p>}
       <header className="top">
         <Kiesel className="brand-kiesel" />
         <h1 className="top-place mono">{prefs.label}</h1>
         <SettingsButton prefs={prefs} mode={mode} onMode={pickMode} onPickSite={() => pickSite(null)} fill={fill} onFill={changeFill} stationName={pref ? stationLabel(pref) : ''} onChange={onChange} onSetup={onSetup} />
       </header>
+      {parking ? <Parking lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} located={!!here} onClose={() => window.history.back()} /> : (<>
+      <button className="park-open" data-track="parking" onClick={openParking}><span className="p-sign" aria-hidden="true">P</span><b>Find parking</b><span className="muted" aria-hidden="true">→</span></button>
       {ev && <Electric lat={base.lat} lng={base.lng} place={here ? 'your location' : prefs.label} pref={evPref} onPick={pickSite} kwh={fill.kwh} />}
       {!ev && offline && <p className="notice static">{offline === 'down' ? 'Price service unavailable' : 'Offline'} — showing saved prices</p>}
       {!ev && !data && !offline && !limitedUntil && <Loading />}
@@ -153,8 +160,9 @@ function Home({ prefs, onChange, onSetup }: { prefs: Prefs; onChange: (p: Prefs)
       </section>)}
 
       {!ev && <Chart history={history} fuel={prefs.fuel} />}
+      </>)}
       <footer className="foot">
-        {!ev && <div className="foot-row">
+        {!ev && !parking && <div className="foot-row">
           <span className="mono muted">{servedTime ? `Updated ${servedTime}` : ''}</span>
           <button className="btn box" disabled={loading} onClick={() => { track('manual_refresh'); void refresh(true); }}>{loading ? 'Refreshing…' : 'Refresh'}</button>
         </div>}
