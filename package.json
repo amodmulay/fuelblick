@@ -12,7 +12,7 @@
     "amenities:extract": "bash scripts/amenities-extract.sh",
     "amenities:build": "node scripts/import-amenities.mjs data/amenities.geojsonseq data/sql",
     "amenities:fixture": "node scripts/import-amenities.mjs scripts/fixtures/sample.geojsonseq data/sql-fixture",
-    "parking:extract": "bash scripts/parking-extract.sh",
+    "parking:extract": "python3 scripts/parking-extract.py",
     "parking:build": "node scripts/import-parking.mjs data/parking.geojsonseq data/parking"
   },
   "dependencies": {

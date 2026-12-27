@@ -1,4 +1,4 @@
--- Migration 13: public car parks from OpenStreetMap (bulk import from a Geofabrik extract, ODbL). Read only by api/parking.ts
+-- Migration 13: public car parks from OpenStreetMap (bulk import via Overture Maps, ODbL). Read only by api/parking.ts
 -- (service role). Filled with scripts/import-parking.mjs: a CSV into parking_import, then parking_finish.sql (docs/parking.md). Idempotent.
 
 create table if not exists public.parking_places (

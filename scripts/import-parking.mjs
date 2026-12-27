@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds parking.csv and parking_finish.sql from a GeoJSON-seq extract (scripts/parking-extract.sh, docs/parking.md).
+// Builds parking.csv and parking_finish.sql from a GeoJSON-seq extract (scripts/parking-extract.py, docs/parking.md).
 // Usage: node scripts/import-parking.mjs <in.geojsonseq> <outDir>
 import { createReadStream } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';

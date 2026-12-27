@@ -64,7 +64,7 @@ export default function Parking({ lat, lng, place, located, onClose }: { lat: nu
       {!list.length && <p className="muted">No public car parks found within 5 km.</p>}
       <ul className="list">{list.map((s) => <Row key={s.id} s={s} />)}</ul>
       <p className="muted small">Tap a car park to navigate with Google Maps. Free spaces appear only where the operator publishes them. Without guarantee: check the signs on site.</p>
-      <p className="muted small">© OpenStreetMap contributors{data.by.length > 0 && ` · ${data.by.join(', ')} via MobiData BW`}</p>
+      <p className="muted small">© OpenStreetMap contributors, Overture Maps Foundation{data.by.length > 0 && ` · ${data.by.join(', ')} via MobiData BW`}</p>
     </section>}
     {data && <div className="foot-row">
       <span className="mono muted">Updated {new Date(data.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span>
