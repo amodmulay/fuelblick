@@ -5,7 +5,7 @@ const r5 = (v) => Math.round(v * 1e5) / 1e5;
 const int = (v, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : undefined; };
 
 const PUBLIC = new Set(['yes', 'public', 'permissive', 'destination']);
-const NOT_PUBLIC_NAME = /kunden|mitarbeiter|personal|anwohner|bewohner|privat/i;
+const NOT_PUBLIC_NAME = /kunden|mitarbeiter|personal|anwohner|bewohner|privat|fahrradpark|fahrradgarage/i;
 const MIN_SPACES = 20, MIN_AREA_M2 = 500; // about 25 m² per space, driving lanes included
 
 /** "2.1", "2,10 m" -> 210 (cm). Anything unclear -> undefined. */

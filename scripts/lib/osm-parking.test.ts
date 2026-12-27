@@ -13,7 +13,7 @@ describe('osmPlace', () => {
     expect(osmPlace(el({ parking: 'surface' }, 800))).toMatchObject({ kind: 'surface' });
   });
   it('drops private, customer-only, roadside and small ones', () => {
-    for (const t of [{ parking: 'multi-storey', access: 'customers' }, { parking: 'underground', access: 'private' }, { parking: 'street_side', capacity: '50' }, { parking: 'underground', name: 'Kundenparkplatz' }]) expect(osmPlace(el(t, 5000))).toBeNull();
+    for (const t of [{ parking: 'multi-storey', access: 'customers' }, { parking: 'underground', access: 'private' }, { parking: 'street_side', capacity: '50' }, { parking: 'underground', name: 'Kundenparkplatz' }, { parking: 'multi-storey', name: 'Fahrradparkhaus' }]) expect(osmPlace(el(t, 5000))).toBeNull();
     expect(osmPlace(el({ capacity: '8' }, 5000))).toBeNull();
     expect(osmPlace(el({}, 200))).toBeNull();
   });
