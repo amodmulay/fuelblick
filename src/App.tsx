@@ -3,6 +3,7 @@ import Chart from './components/Chart';
 import InstallPrompt from './components/InstallPrompt';
 import Kiesel from './components/Kiesel';
 import Loading from './components/Loading';
+import MapLink from './components/MapLink';
 import Setup from './components/Setup';
 import ConsentGate, { needsConsent } from './components/Consent';
 import { analyticsEnabled, track, tracker } from './lib/analytics';
@@ -192,7 +193,7 @@ function Hero({ s, fuel, liters, history, tags }: { s: Station; fuel: Fuel; lite
         <span><span className="muted">Dist</span> {dist(s.dist)}</span>
         <span><span className="muted">Upd</span> {ago(s.price_at)}</span>
       </div>
-      <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}{address(s)}</div>
+      <div className="muted small hero-addr">{s.brand && s.name !== s.brand ? `${s.name} · ` : ''}<MapLink lat={s.lat} lng={s.lng}>{address(s)}</MapLink></div>
       <AmenityTags tags={tags} hero />
       <details className="more mono" onToggle={onToggle}><summary>Opening hours</summary><div className="hero-hours"><HoursBody v={hours} /></div></details>
     </section>
@@ -211,13 +212,13 @@ function Near({ s, fuel, liters, best, tags }: { s: Station; fuel: Fuel; liters:
   };
   return (
     <li className={'near' + (best ? ' best' : '')}>
-      <button className="near-btn" aria-expanded={open} onClick={toggle}>
-        <span className="srow-main"><b>{s.brand || s.name}</b>
-          <span className="muted small">{address(s)}</span>
+      <div className="near-btn" onClick={toggle}>
+        <span className="srow-main"><button className="near-name" aria-expanded={open}>{s.brand || s.name}</button>
+          <MapLink lat={s.lat} lng={s.lng}>{address(s)}</MapLink>
           <AmenityTags tags={tags} />
           <span className="small"><OpenTag open={s.is_open} /><span className="muted">{open ? 'hide hours' : 'opening hours'}</span></span></span>
         <span className="srow-side"><span className="near-price">{best && <Kiesel mood="happy" className="best-kiesel" label="Cheapest nearby" />}<Price v={priceOf(s, fuel)} /></span>{priceOf(s, fuel) != null && <span className="small mono fill">{liters} L = {eur(priceOf(s, fuel)! * liters)}</span>}<span className="muted small">{dist(s.dist)}</span></span>
-      </button>
+      </div>
       {open && <div className="near-hours"><HoursBody v={hours} /></div>}
     </li>
   );
