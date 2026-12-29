@@ -2,7 +2,7 @@
 
 **Architecture.** "Find parking" on the home screen opens its own screen, independent of fuel stations: car parks around the user or a typed
 destination, nearest first. Tapping one opens driving directions in Google Maps. Data comes from `/api/parking`, which joins:
-- `parking_places` (Supabase, migration 0013): public car parks from OpenStreetMap, imported from the monthly Overture Maps release (public files on S3, ODbL).
+- `tanken_parking_places` (Supabase, migration 0013): public car parks from OpenStreetMap, imported from the monthly Overture Maps release (public files on S3, ODbL).
 - MobiData BW ParkAPI: live free spaces, no key. Shown for 30 minutes after the operator's timestamp, then hidden.
 
 Either half can fail and the other is still served. The two datasets are stored apart and joined per answer.
@@ -18,7 +18,7 @@ Stuttgart's car parks and PBW, although the dataset page says dl-de/by-2-0. Once
 2. `pip install pyarrow shapely`, then `npm run parking:extract` (about a minute; no Docker, no large download).
 3. `npm run parking:build` prints the row count and writes `data/parking/parking.csv` and `parking_finish.sql`.
    Sanity: about 130,000 rows (first import: 130,549 from release 2026-12-16.0). A drop of more than 20 % means a bad extract.
-4. Supabase > Table Editor > `parking_import` > Insert > Import data from CSV: upload `parking.csv` (about 8 MB).
+4. Supabase > Table Editor > `tanken_parking_import` > Insert > Import data from CSV: upload `parking.csv` (about 8 MB).
 5. Run `parking_finish.sql` in the SQL editor. It swaps the data in one step and refuses an incomplete upload.
 
 The first load was done on 27 Dec 2026. The table takes about 34 MB.

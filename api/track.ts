@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     now: Date.now,
     allow,
     insert: async (rows: Row[]) => {
-      const r = await fetch(`${url}/rest/v1/events`, {
+      const r = await fetch(`${url}/rest/v1/tanken_events`, {
         method: 'POST',
         headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
         body: JSON.stringify(rows),

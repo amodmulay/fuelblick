@@ -6,12 +6,12 @@ API key (a Vercel environment variable) and the only code that calls Tankerköni
 5 minutes, so many users in the same area share one upstream call. The only external services the browser calls
 directly are Photon (suggestions while typing an address) and OpenStreetMap Nominatim (the exact search), during setup.
 Preferences and the trend history are kept on the phone in `localStorage`. The only server-side database is Supabase. It
-holds the shared price cache (`fuel_cache`), the Tankerkönig call log and gate, per-client rate limits, push
+holds the shared price cache (`tanken_fuel_cache`), the Tankerkönig call log and gate, per-client rate limits, push
 subscriptions, the error log, station amenities and the analytics events.
 
-`/api/amenities` reads OSM-derived rows from `station_amenities`; no upstream call.
+`/api/amenities` reads OSM-derived rows from `tanken_station_amenities`; no upstream call.
 
-`/api/parking` joins OSM car parks from `parking_places` with live free spaces from MobiData BW (`docs/parking.md`). It never calls
+`/api/parking` joins OSM car parks from `tanken_parking_places` with live free spaces from MobiData BW (`docs/parking.md`). It never calls
 Tankerkönig. Limits: 0.05° grid, 5 min CDN cache (1 min when one half failed), 30 upstream calls/min app-wide, 30 requests/5 min per client.
 
 ![Overview](architecture.svg)
@@ -40,7 +40,7 @@ flowchart TB
 
   TK["Tankerkönig API<br/>(MTS-K prices)"]
   NOM["Nominatim<br/>(OpenStreetMap geocoding)"]
-  SB[("Supabase Postgres<br/>fuel_cache, events, upstream_calls, push_subs, amenities, errors")]
+  SB[("Supabase Postgres<br/>tanken_fuel_cache, tanken_events, tanken_upstream_calls, tanken_push_subs, amenities, errors")]
   ADMIN["/admin page<br/>(supabase-js, signed-in admin)"]
 
   SW -. serves shell .-> UI
@@ -108,9 +108,9 @@ URL. `api/fuel.ts` rejects unsnapped coordinates with HTTP 400.
 | Price trend history | `localStorage` `tanken-history` | Device only, a point per price change, last 500 per station |
 | Opening hours | `localStorage` `tanken-hours` | Device only, 1 day |
 | Analytics consent, ids, queue | `localStorage` `tanken-consent`, `tanken-aid`, `tanken-sid`, `tanken-q` | Ids and queue only at "full" consent |
-| Analytics events | Supabase table `events` | Purged after 13 months (pg_cron) |
-| Admin allowlist | Supabase table `admins` | Checked by `is_admin()` |
-| Tankerkönig call counter | Supabase table `upstream_calls` | One row per real upstream call, purged after 13 months |
+| Analytics events | Supabase table `tanken_events` | Purged after 13 months (pg_cron) |
+| Admin allowlist | Supabase table `tanken_admins` | Checked by `is_admin()` |
+| Tankerkönig call counter | Supabase table `tanken_upstream_calls` | One row per real upstream call, purged after 13 months |
 
 No fuel prices are stored on a server; Tankerkönig is the source of truth and the CDN only holds 5-minute copies.
 
@@ -120,14 +120,18 @@ No fuel prices are stored on a server; Tankerkönig is the source of truth and t
 flowchart LR
   A["track() in the app"] -->|consent 'min' or 'full'| Q["queue (localStorage at full)"]
   Q -->|"POST /api/track"| T["api/track.ts<br/>allowlist, rate limit"]
-  T -->|service role| E[("events")]
-  F["api/fuel.ts"] -->|on upstream call| U[("upstream_calls")]
+  T -->|service role| E[("tanken_events")]
+  F["api/fuel.ts"] -->|on upstream call| U[("tanken_upstream_calls")]
   AD["/admin (Admin.tsx)"] -->|"Supabase login"| AUTH["Supabase Auth"]
   AD -->|"rpc is_admin, admin_* "| E
   AD -->|"rpc admin_upstream"| U
 ```
 
 Migrations live in `supabase/migrations/` and are applied by hand in the Supabase SQL editor.
+
+The database is shared with other projects, so every table of this app starts with `tanken_`. Migrations 0001 to 0013 still show the
+old names; 0014 renames them (leaving views under the old names until 0015). Functions keep their names: another project (idphoto)
+uses `_require_admin()`, so `tanken_admins` also decides who may read its stats.
 
 ## 5. Build and deploy
 

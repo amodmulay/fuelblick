@@ -34,25 +34,25 @@ First-party and consent-based. No analytics SaaS. If the env vars below are miss
 
 - **Client** `src/lib/analytics.ts`: `track(name, props, contentId?)`. Off until the user taps **Allow** in the banner (or turns it on in settings). Without consent no ID is created. The queue lives in memory and localStorage (cap 500) and is sent in batches of up to 50 every 10 s, by `sendBeacon` when the page is hidden, and retried when back online. Clicks on elements with `data-track="name"` are recorded as `click {target}`. Typed text is never recorded: a place search sends only its length and whether something was found.
 - **Ingest** `api/track.ts` (logic in `api/_lib/ingest.ts`): event-name allowlist, props ≤ 2 KB, ≤ 50 events per request, bot filter, a per-ID rate limit, geo from Vercel headers only (the IP is never read), a tiny UA parser, and `user_id` only when Supabase verifies the token. It writes with the service role key.
-- **Database** `supabase/migrations/`: `0001` events and admins tables with RLS and no client policies, plus `is_admin()`. `0002` admin RPCs (overview, daily, top content, geo, devices, features, hours, retention, funnel). `0003` pg_cron job that deletes raw events after 13 months. `0004` minimum consent level (events without anon_id/session_id).
+- **Database** `supabase/migrations/`: `0001` events and admins tables with RLS and no client policies, plus `is_admin()`. `0002` admin RPCs (overview, daily, top content, geo, devices, features, hours, retention, funnel). `0003` pg_cron job that deletes raw events after 13 months. `0004` minimum consent level (events without anon_id/session_id). `0014` renames every table to `tanken_*`, because the database is shared with other projects.
 - **Dashboard** `/admin` (lazy-loaded) signs in with a Supabase magic link and shows "Not authorised" unless `is_admin()` is true.
 - **Privacy** `/privacy` describes exactly what is collected.
 
 ### Setup
 
 1. Create a Supabase project in an EU region.
-2. In the SQL editor, run `supabase/migrations/0001_events.sql` to `0004_minimum_level.sql` in order. For 0003, enable pg_cron first under Database → Extensions if the `create extension` line is refused.
+2. In the SQL editor, run `supabase/migrations/0001_events.sql` to `0004_minimum_level.sql` in order. For 0003, enable pg_cron first under Database → Extensions if the `create extension` line is refused. For a new database, run all other migrations in order too: the code needs the `tanken_` table names from `0014`.
 3. Under Authentication → URL configuration, set the Site URL to the production URL and add `https://<your-domain>/admin` to Redirect URLs.
 4. In Vercel (project `tanken`), add these env vars for Production and Preview: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (mark it Sensitive), plus `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public anon or publishable key). Then redeploy, because the `VITE_` values are baked in at build time.
 5. Open `/admin`, sign in with your email, then make yourself an admin in the SQL editor:
-   `insert into public.admins (user_id) select id from auth.users where email = '<you>';`
+   `insert into public.tanken_admins (user_id) select id from auth.users where email = '<you>';`
 6. To exclude your own phone, sign in to `/admin` once on that device too. From then on its events carry your user id, and "Include my own events" is off by default.
 
 ## Tankerkönig budget
 
 All upstream calls (`api/fuel.ts` and `api/push-check.ts`) share one global budget: at most **one Tankerkönig call per minute**
 for the whole app (`take_upstream()` in `supabase/migrations/0008_upstream_gate.sql`, helper `api/_lib/upstream.ts`). Results are
-kept in the `fuel_cache` table: fresh for 5 minutes, then served stale until a token is free. Areas are fetched as 0.25° cells
+kept in the `tanken_fuel_cache` table: fresh for 5 minutes, then served stale until a token is free. Areas are fetched as 0.25° cells
 with a 25 km radius and cut to 7 km per request; station prices use `prices.php` (batched up to 10), `detail.php` only for new
 stations or week-old opening hours. Needs Supabase configured; without it `/api/fuel` makes no upstream calls (fails closed).
 Optional env `UPSTREAM_GAP_S` (seconds between calls, minimum and default 60).
@@ -60,7 +60,7 @@ Optional env `UPSTREAM_GAP_S` (seconds between calls, minimum and default 60).
 ## Price drop notifications
 
 Settings has an On / No notifications toggle. `api/push.ts` stores the browser's push subscription (preferred station + fuel) in
-`push_subs`; `api/push-check.ts` runs every minute (Supabase pg_cron) but calls Tankerkönig at most every `PUSH_CHECK_EVERY_MIN` minutes (default 10): **one** `prices.php` call for the 10 stations
+`tanken_push_subs`; `api/push-check.ts` runs every minute (Supabase pg_cron) but calls Tankerkönig at most every `PUSH_CHECK_EVERY_MIN` minutes (default 10): **one** `prices.php` call for the 10 stations
 checked longest ago, and pushes when a price falls below its baseline, up to the daily limit each user picks in Settings (1, 3, 5 or 10), with a minimum gap of `PUSH_MIN_GAP_MIN` minutes (default 150).
 
 Setup:

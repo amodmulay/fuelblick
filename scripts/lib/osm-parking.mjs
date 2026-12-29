@@ -1,4 +1,4 @@
-// Pure helpers for scripts/import-parking.mjs: OSM parking elements -> CSV rows for parking_import (migration 0013). No I/O.
+// Pure helpers for scripts/import-parking.mjs: OSM parking elements -> CSV rows for tanken_parking_import (migration 0013). No I/O.
 import { cellOf } from '../../api/_lib/amenities.ts';
 
 const r5 = (v) => Math.round(v * 1e5) / 1e5;
@@ -38,15 +38,15 @@ const q = (s) => `"${s.replace(/[\u0000-\u001f\u007f]/g, '').replace(/"/g, '""')
 export const csvRow = (p) =>
   [p.id, p.lat, p.lng, cellOf(p.lat), cellOf(p.lng), q(p.name), p.kind, p.pr, p.cap ?? '', p.fee ?? '', p.height ?? ''].join(',');
 
-/** Swaps an uploaded parking.csv (parking_import) into parking_places in one transaction; refuses an incomplete upload. */
+/** Swaps an uploaded parking.csv (tanken_parking_import) into tanken_parking_places in one transaction; refuses an incomplete upload. */
 export function parkingFinishSql(count) {
   if (!Number.isInteger(count) || count <= 0) throw new Error('row count must be a positive integer');
   return `do $$ begin
-  if (select count(*) from public.parking_import) <> ${count} then raise exception 'parking_import does not hold ${count} rows: empty it and upload parking.csv again'; end if;
-  delete from public.parking_places;
-  insert into public.parking_places (osm_id,lat,lng,cell_lat,cell_lng,name,kind,pr,cap,fee,height)
+  if (select count(*) from public.tanken_parking_import) <> ${count} then raise exception 'tanken_parking_import does not hold ${count} rows: empty it and upload parking.csv again'; end if;
+  delete from public.tanken_parking_places;
+  insert into public.tanken_parking_places (osm_id,lat,lng,cell_lat,cell_lng,name,kind,pr,cap,fee,height)
     select osm_id, lat::float8, lng::float8, cell_lat::int, cell_lng::int, coalesce(name,''), kind, pr::boolean,
-           nullif(cap,'')::int, nullif(fee,'')::boolean, nullif(height,'')::int from public.parking_import;
-  delete from public.parking_import;
+           nullif(cap,'')::int, nullif(fee,'')::boolean, nullif(height,'')::int from public.tanken_parking_import;
+  delete from public.tanken_parking_import;
 end $$;`;
 }

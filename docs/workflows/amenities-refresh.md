@@ -1,7 +1,7 @@
 # Workflow: refresh station amenities (OSM → Supabase)
 
 Run this when told "run the amenities refresh workflow" (recommended every 1–3 months). Background: `docs/amenities.md`.
-Supabase project `tanken`, ref `xlhvkmxivwmlotwystyr` (not `patha`). Table `station_amenities`, meta table `amenities_meta`.
+Supabase project `tanken`, ref `xlhvkmxivwmlotwystyr` (not `patha`). Table `tanken_station_amenities`, meta table `tanken_amenities_meta`.
 
 ## Rules
 - Never read `.env*`. Never put a Supabase service key in files, SQL, chat or shell history. Load via the Supabase MCP `execute_sql` tool or the Supabase SQL editor only.
@@ -22,28 +22,28 @@ Two ways, tell the user the cost and let them choose:
 - **Cheap (preferred):** the user pastes each `data/sql/NN_chunk.sql` into the Supabase SQL editor in filename order (each < 1.5 MB), then `99_finish.sql` last.
 - **Via the assistant (token-heavy: ~60–110 k tokens per 1,500-row chunk):** read each chunk file in ~100-row slices (line 1 is the header, rows follow, the last line is the on-conflict tail) and send each slice with `execute_sql` in this form, dropping the trailing `,'<importid>'` column of every row and doubling any `'` in names:
 ```
-insert into public.station_amenities (osm_id,lat,lng,cell_lat,cell_lng,brand,items,shop,import_id)
+insert into public.tanken_station_amenities (osm_id,lat,lng,cell_lat,cell_lng,brand,items,shop,import_id)
 select v.a,v.b,v.c,v.d,v.e,v.f,v.g::text[],v.h,'<importid>' from (values
 ('n123',51.0,13.6,1020,272,'Shell','{shop,carwash}',NULL),
 ...
 ) v(a,b,c,d,e,f,g,h)
 on conflict (osm_id) do update set lat=excluded.lat, lng=excluded.lng, cell_lat=excluded.cell_lat, cell_lng=excluded.cell_lng, brand=excluded.brand, items=excluded.items, shop=excluded.shop, import_id=excluded.import_id, updated_at=now();
 ```
-  Append `select count(*) from public.station_amenities;` to a batch about every 1,000 rows and check it equals (old rows + rows loaded so far) while old rows are still present (upserts replace by osm_id, so the count stays ≈ max(old, new)); a mismatch means a lost batch: resend it.
+  Append `select count(*) from public.tanken_station_amenities;` to a batch about every 1,000 rows and check it equals (old rows + rows loaded so far) while old rows are still present (upserts replace by osm_id, so the count stays ≈ max(old, new)); a mismatch means a lost batch: resend it.
 
 ## 3. Finish
-Run `data/sql/99_finish.sql` (deletes rows of older imports, writes the `amenities_meta` row). Then verify:
+Run `data/sql/99_finish.sql` (deletes rows of older imports, writes the `tanken_amenities_meta` row). Then verify:
 ```sql
-select (select count(*) from public.station_amenities) n,
-       (select count(*) from public.station_amenities where shop ilike 'rewe to go%') rewe,
-       (select max(import_id) from public.station_amenities) imp, m.* from public.amenities_meta m;
+select (select count(*) from public.tanken_station_amenities) n,
+       (select count(*) from public.tanken_station_amenities where shop ilike 'rewe to go%') rewe,
+       (select max(import_id) from public.tanken_station_amenities) imp, m.* from public.tanken_amenities_meta m;
 ```
 Expect `n` = build row count, `imp` = new import id, `m.row_count` = `n`.
 
 ## 4. Re-apply manual patches
 A new import overwrites hand edits. Re-run the patches listed in `docs/amenities.md` ("Manual patches so far"), or better: confirm the OSM fix landed and skip them. Current list:
 ```sql
-update public.station_amenities set items = '{shop,carwash}', updated_at = now() where osm_id = 'n9667060938';  -- Aral, Lochhausener Str. 229, München
+update public.tanken_station_amenities set items = '{shop,carwash}', updated_at = now() where osm_id = 'n9667060938';  -- Aral, Lochhausener Str. 229, München
 ```
 
 ## 5. Check the result

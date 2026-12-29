@@ -1,4 +1,4 @@
-// Station shape shared by api/fuel.ts and api/hours-backfill.ts (rows of fuel_cache keys s_<id>).
+// Station shape shared by api/fuel.ts and api/hours-backfill.ts (rows of tanken_fuel_cache keys s_<id>).
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /** Opening hours rarely change, so they are re-read from Tankerkönig (detail.php) only once a month per station. */

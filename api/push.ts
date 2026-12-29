@@ -1,6 +1,6 @@
 // Price-drop push subscriptions. No Tankerkönig calls here: prices are checked by api/push-check.ts (cron).
 // GET            → { key } VAPID public key (env VAPID_PUBLIC_KEY) for PushManager.subscribe.
-// POST subscribe → upsert { sub, stationId, fuel, name, perDay } into push_subs (migration 0007).
+// POST subscribe → upsert { sub, stationId, fuel, name, perDay } into tanken_push_subs (migration 0007).
 // POST unsubscribe → delete by endpoint.
 // The legacy `test` column (every-minute test mode, removed) is written as false, so old rows reset when their device next opens the app.
 import { createHmac } from 'node:crypto';
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   if (await limited(req)) return json({ error: 'rate limited' }, 429);
   try {
     if (b.action === 'unsubscribe') {
-      await sb(`push_subs?endpoint=eq.${encodeURIComponent(ep)}`, { method: 'DELETE', prefer: 'return=minimal' });
+      await sb(`tanken_push_subs?endpoint=eq.${encodeURIComponent(ep)}`, { method: 'DELETE', prefer: 'return=minimal' });
       return json({ ok: true });
     }
     const { p256dh, auth } = b.sub.keys ?? {};
@@ -62,9 +62,9 @@ export async function POST(req: Request) {
     const name = typeof b.name === 'string' ? b.name.slice(0, 80) : '';
     const perDay = PER_DAY.includes(b.perDay) ? b.perDay : 3;
     // Upsert keeps baseline/notified_at of an existing row unless station or fuel changed (then the baseline restarts).
-    const old: any[] = await sb(`push_subs?endpoint=eq.${encodeURIComponent(ep)}&select=station_id,fuel`);
+    const old: any[] = await sb(`tanken_push_subs?endpoint=eq.${encodeURIComponent(ep)}&select=station_id,fuel`);
     const same = old[0] && old[0].station_id === b.stationId && old[0].fuel === b.fuel;
-    await sb('push_subs?on_conflict=endpoint', {
+    await sb('tanken_push_subs?on_conflict=endpoint', {
       method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       body: JSON.stringify({
         endpoint: ep, p256dh, auth, station_id: b.stationId, station_name: name, fuel: b.fuel, per_day: perDay, test: false,

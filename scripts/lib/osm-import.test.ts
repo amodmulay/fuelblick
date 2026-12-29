@@ -78,7 +78,7 @@ describe('chunkSql', () => {
     for (const c of chunkSql(many(3), 'imp1')) {
       expect(c.trimEnd().endsWith(';')).toBe(true);
       expect(c).toContain('on conflict (osm_id) do update set');
-      expect(c.startsWith('insert into public.station_amenities')).toBe(true);
+      expect(c.startsWith('insert into public.tanken_station_amenities')).toBe(true);
     }
   });
 });
@@ -120,8 +120,8 @@ describe('fixture import', () => {
 describe('finishSql', () => {
   it('deletes rows of other imports and upserts the meta row', () => {
     const sql = finishSql('imp1', 3);
-    expect(sql).toContain("delete from public.station_amenities where import_id <> 'imp1';");
-    expect(sql).toContain('insert into public.amenities_meta');
+    expect(sql).toContain("delete from public.tanken_station_amenities where import_id <> 'imp1';");
+    expect(sql).toContain('insert into public.tanken_amenities_meta');
     expect(sql).toContain('(1, now(), \'Geofabrik germany-latest\', 3)');
     expect(sql).toContain('on conflict (id) do update set');
   });

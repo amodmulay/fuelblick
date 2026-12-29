@@ -2,7 +2,7 @@
 // No I/O. Anchor logic lives in api/_lib/amenities.ts (buildAnchorRows), shared with the API tests.
 import { cellOf } from '../../api/_lib/amenities.ts';
 
-const HEAD = 'insert into public.station_amenities (osm_id,lat,lng,cell_lat,cell_lng,brand,items,shop,import_id) values\n';
+const HEAD = 'insert into public.tanken_station_amenities (osm_id,lat,lng,cell_lat,cell_lng,brand,items,shop,import_id) values\n';
 const TAIL = '\non conflict (osm_id) do update set lat=excluded.lat, lng=excluded.lng, cell_lat=excluded.cell_lat, cell_lng=excluded.cell_lng,'
   + ' brand=excluded.brand, items=excluded.items, shop=excluded.shop, import_id=excluded.import_id, updated_at=now();';
 
@@ -62,7 +62,7 @@ export function keepShop(shop, brand) {
   return s;
 }
 
-/** One VALUES tuple for station_amenities. items come from AmenityKey (fixed tokens); shop null when empty. */
+/** One VALUES tuple for tanken_station_amenities. items come from AmenityKey (fixed tokens); shop null when empty. */
 export function toSqlRow(a, importId) {
   if (!Number.isFinite(a.lat) || !Number.isFinite(a.lng)) throw new Error('non-finite coordinates');
   const kept = keepShop(a.shop, a.brand);
@@ -95,10 +95,10 @@ export function chunkSql(rows, importId, maxRows = 1500, maxBytes = 1_400_000) {
   return out;
 }
 
-/** Last file of an import: drop rows of older imports, then record the import in amenities_meta (read by api/amenities.ts). */
+/** Last file of an import: drop rows of older imports, then record the import in tanken_amenities_meta (read by api/amenities.ts). */
 export function finishSql(importId, count) {
   if (!Number.isInteger(count) || count < 0) throw new Error('row count must be a non-negative integer');
-  return `delete from public.station_amenities where import_id <> '${clean(importId)}';\n`
-    + `insert into public.amenities_meta (id,imported_at,source,row_count) values (1, now(), 'Geofabrik germany-latest', ${count})`
+  return `delete from public.tanken_station_amenities where import_id <> '${clean(importId)}';\n`
+    + `insert into public.tanken_amenities_meta (id,imported_at,source,row_count) values (1, now(), 'Geofabrik germany-latest', ${count})`
     + ' on conflict (id) do update set imported_at=now(), source=excluded.source, row_count=excluded.row_count;';
 }

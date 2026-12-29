@@ -1,5 +1,5 @@
 // OSM amenities around a 0.05° grid point (shops, car washes, … next to fuel stations). The rows come from Supabase
-// station_amenities, filled by a monthly import of a Geofabrik extract (scripts/import-amenities.mjs, docs/amenities.md).
+// tanken_station_amenities, filled by a monthly import of a Geofabrik extract (scripts/import-amenities.mjs, docs/amenities.md).
 // No upstream calls and no takeToken(). Never throws: any failure gives 200 {anchors:[]}, logged without coordinates, and is not CDN-cached.
 import { logServerError } from './_lib/errlog.js';
 import { sb, sbConf } from './_lib/sb.js';
@@ -42,8 +42,8 @@ export async function GET(req: Request) {
     // Stations in the 0.05° cells around the point (about 10 km), nearest first. Cells are indexed in the table.
     const b = neighbourCells(lat, lng);
     const [rows, meta] = await Promise.all([
-      sb(`station_amenities?cell_lat=gte.${b.latMin}&cell_lat=lte.${b.latMax}&cell_lng=gte.${b.lngMin}&cell_lng=lte.${b.lngMax}&select=lat,lng,brand,items,shop&limit=1000`) as Promise<Row[]>,
-      sb('amenities_meta?id=eq.1&select=imported_at') as Promise<{ imported_at: string }[]>,
+      sb(`tanken_station_amenities?cell_lat=gte.${b.latMin}&cell_lat=lte.${b.latMax}&cell_lng=gte.${b.lngMin}&cell_lng=lte.${b.lngMax}&select=lat,lng,brand,items,shop&limit=1000`) as Promise<Row[]>,
+      sb('tanken_amenities_meta?id=eq.1&select=imported_at') as Promise<{ imported_at: string }[]>,
     ]);
     // No import yet: nothing to show, and nothing to cache.
     const m = meta[0];

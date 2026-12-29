@@ -1,4 +1,4 @@
-// Car parks around a 0.05° grid point: OpenStreetMap places from Supabase (parking_places, migration 0013, docs/parking.md) plus
+// Car parks around a 0.05° grid point: OpenStreetMap places from Supabase (tanken_parking_places, migration 0013, docs/parking.md) plus
 // live free spaces from the open MobiData BW ParkAPI (no key, no Tankerkönig token). Either half may fail; the other is still served.
 // Upstream load stays small: grid-snapped coordinates, 5 min CDN cache, one small call per miss, per-client and app-wide limits.
 // Never put coordinates in an error.
