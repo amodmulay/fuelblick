@@ -62,7 +62,7 @@ async function run(req: Request): Promise<Response> {
       failed++;
       // Subscription gone (user revoked permission / uninstalled): drop it. Normal churn, not an error.
       if (e?.statusCode === 404 || e?.statusCode === 410) {
-        await sb(`push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+        await sb(`tanken_push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
         return false;
       }
       // Anything else is a real problem, shown in /admin (status only, never the endpoint): 401/403 = VAPID key mismatch,
@@ -74,12 +74,12 @@ async function run(req: Request): Promise<Response> {
 
   // 1. Real check: at most one prices.php call per CHECK_EVERY_MS for the whole app (cron runs every minute,
   //    but upstream is skipped while the most recent check is younger than that).
-  const last: { checked_at: string | null }[] = await sb('push_subs?select=checked_at&order=checked_at.desc.nullslast&limit=1');
+  const last: { checked_at: string | null }[] = await sb('tanken_push_subs?select=checked_at&order=checked_at.desc.nullslast&limit=1');
   // A brand-new subscription (never checked, so no stored price yet) makes the next minute's check due instead of waiting
   // up to CHECK_EVERY; the global one-call-per-minute token still caps upstream.
-  const fresh: unknown[] = await sb('push_subs?checked_at=is.null&select=endpoint&limit=1');
+  const fresh: unknown[] = await sb('tanken_push_subs?checked_at=is.null&select=endpoint&limit=1');
   const due = fresh.length > 0 || !last[0]?.checked_at || now - Date.parse(last[0].checked_at) >= CHECK_EVERY_MS;
-  const order: { station_id: string }[] = due ? await sb('push_subs?select=station_id&order=checked_at.asc.nullsfirst&limit=500') : [];
+  const order: { station_id: string }[] = due ? await sb('tanken_push_subs?select=station_id&order=checked_at.asc.nullsfirst&limit=500') : [];
   const ids = [...new Set(order.map((r) => r.station_id))].slice(0, 10);
   // Shares the app-wide budget of one Tankerkönig call per minute (api/_lib/upstream.ts); if the token is taken,
   // this check simply runs on a later minute.
@@ -91,7 +91,7 @@ async function run(req: Request): Promise<Response> {
       return json({ error: 'upstream' }, 502);
     }
     stations = ids.length;
-    const subs: Sub[] = await sb(`push_subs?station_id=in.(${ids.join(',')})&select=*`);
+    const subs: Sub[] = await sb(`tanken_push_subs?station_id=in.(${ids.join(',')})&select=*`);
     await Promise.all(subs.map(async (s) => {
       const p = j.prices?.[s.station_id];
       const price = p?.status === 'open' && typeof p[s.fuel] === 'number' ? (p[s.fuel] as number) : null;
@@ -108,7 +108,7 @@ async function run(req: Request): Promise<Response> {
           }
         } else if (base === null || price > base) patch.baseline = price;
       }
-      await sb(`push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify(patch) }).catch(() => {});
+      await sb(`tanken_push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify(patch) }).catch(() => {});
     }));
   }
 

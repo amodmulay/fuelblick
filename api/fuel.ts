@@ -3,7 +3,7 @@
 // Rate rules (Tankerkönig free API: "Abfragefrequenz auf einen request/Minute beschränkt", creativecommons.tankerkoenig.de):
 // 1. Global budget: every upstream call needs a token from take_upstream() (api/_lib/upstream.ts, migration 0008),
 //    which grants at most ONE per minute for the whole app, shared with api/push-check.ts. Hard cap, any user count.
-// 2. Shared cache: results are kept in Supabase fuel_cache. Fresh (< 5 min) rows are served without upstream; when no
+// 2. Shared cache: results are kept in Supabase tanken_fuel_cache. Fresh (< 5 min) rows are served without upstream; when no
 //    token is free, the last stored copy is served stale (servedAt / price_at show its age). Only data never fetched
 //    before gets a 429 with Retry-After (the client shows "try again at …"). First impression: an area never fetched is
 //    answered from the nearest cached area (≤ 40 km, shown with its age); only when there is none, a capped reserve
@@ -60,15 +60,15 @@ function km(aLat: number, aLng: number, bLat: number, bLng: number) {
   return Math.sqrt(x * x + y * y) * 6371;
 }
 const getRow = async (key: string): Promise<Row | null> =>
-  ((await sb(`fuel_cache?key=eq.${key}&select=key,body,fetched_at`)) as Row[])[0] ?? null;
+  ((await sb(`tanken_fuel_cache?key=eq.${key}&select=key,body,fetched_at`)) as Row[])[0] ?? null;
 // The requested row gets wanted_at = now; batched rows keep theirs (PostgREST bulk upserts need the same columns).
 const putRows = (rows: Row[]) =>
-  sb('fuel_cache', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+  sb('tanken_fuel_cache', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
     body: JSON.stringify(rows.map((r) => ({ key: r.key, body: r.body, fetched_at: r.fetched_at, wanted_at: r.wanted_at ?? new Date().toISOString() }))) });
 
 /** Nearest cached area row (any age) within NEAR_KM of the point; no upstream call. For visitors whose own cell was never fetched. */
 async function nearestArea(lat: number, lng: number): Promise<Row | null> {
-  const keys = (await sb('fuel_cache?key=like.a_*&select=key')) as { key: string }[];
+  const keys = (await sb('tanken_fuel_cache?key=like.a_*&select=key')) as { key: string }[];
   let best: { key: string; d: number } | null = null;
   for (const { key } of keys) {
     const [, la, lo] = key.split('_');
@@ -125,7 +125,7 @@ async function one(req: Request, id: string, key: string) {
   const sk = `s_${id}`;
   let row = await getRow(sk);
   if (row && ageS(row) < FRESH_S) {
-    await sb(`fuel_cache?key=eq.${sk}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify({ wanted_at: new Date().toISOString() }) }).catch(() => {});
+    await sb(`tanken_fuel_cache?key=eq.${sk}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify({ wanted_at: new Date().toISOString() }) }).catch(() => {});
     return json({ station: row.body }, 200, cdnFor(row));
   }
   const wait = await mayCall(req);
@@ -143,7 +143,7 @@ async function one(req: Request, id: string, key: string) {
     } else {
       // Known station: prices.php for it plus up to 9 other stale stations clients asked for in the last 30 min.
       const since = new Date(Date.now() - WANTED_S * 1000).toISOString(), stale = new Date(Date.now() - FRESH_S * 1000).toISOString();
-      const others: Row[] = await sb(`fuel_cache?key=like.s_*&key=neq.${sk}&wanted_at=gte.${since}&fetched_at=lt.${stale}`
+      const others: Row[] = await sb(`tanken_fuel_cache?key=like.s_*&key=neq.${sk}&wanted_at=gte.${since}&fetched_at=lt.${stale}`
         + '&select=key,body,fetched_at,wanted_at&order=wanted_at.desc&limit=9').catch(() => []);
       const batch: Row[] = [{ ...row!, wanted_at: undefined }, ...others];
       const j: any = await fetch(`${API}/prices.php?ids=${batch.map((r) => r.key.slice(2)).join(',')}&apikey=${key}`)

@@ -43,12 +43,12 @@ Preferred model allocation:
 - `api/fuel.ts` is the only client-facing endpoint for Tankerkönig.
 - Vercel Hobby allows 12 serverless functions: every `.ts` directly in `api/` counts (now 9). Tests and helpers go in `api/_lib/`.
 - `api/suggest.ts`: address suggestions via LocationIQ (not Tankerkönig; key only in Vercel env `LOCATIONIQ_API_KEY`, Sensitive; per-client and app-wide limits, never log the typed text).
-- `api/parking.ts`: car parks (OSM table `parking_places` + live free spaces from MobiData BW, openly licensed sources only; own limits, no Tankerkönig token). See `docs/parking.md`.
+- `api/parking.ts`: car parks (OSM table `tanken_parking_places` + live free spaces from MobiData BW, openly licensed sources only; own limits, no Tankerkönig token). See `docs/parking.md`.
 - `api/push-check.ts` and `api/hours-backfill.ts` (cron, one `detail.php` per run, only in quiet moments; fills and monthly refreshes opening hours) also make upstream requests.
 - All upstream requests MUST obtain a token through `api/_lib/upstream.ts`.
 - Global upstream rate limit: 1 request/minute, fail closed.
 - Area requests use a 0.05° grid snap, 7 km search radius and shared 0.25°/25 km cache cells.
-- Shared cache: Supabase `fuel_cache`.
+- Shared cache: Supabase `tanken_fuel_cache`.
 - Serve stale cached data when no upstream token is available.
 
 ### Frontend
@@ -73,6 +73,9 @@ Preferred model allocation:
 Whenever adding a `track()` event, update BOTH the privacy documentation and the server-side ingest allowlist.
 
 Migrations are currently applied manually through the Supabase SQL editor.
+
+The database is shared with other projects: every table of this app MUST be named `tanken_*` (also its indexes; prefix new functions and cron jobs too).
+Migrations 0001-0013 show the old names; 0014 renames them. Do not rename or drop `_require_admin()` / `is_admin()`: the idphoto project uses them.
 
 ### Archive
 

@@ -5,7 +5,7 @@ Keep it current: when you add, remove or move a file or a public function, chang
 
 ## Request flow
 
-Browser → our `/api/*` only (never Tankerkönig) → Supabase `fuel_cache` (5 min fresh) → Tankerkönig, only with a token from `takeToken()` (1 call/min app-wide). Parking: browser → `/api/parking` → Supabase `parking_places` + MobiData BW ParkAPI (no key, no token). Amenities: browser → `/api/amenities` → Supabase `station_amenities` (no upstream).
+Browser → our `/api/*` only (never Tankerkönig) → Supabase `tanken_fuel_cache` (5 min fresh) → Tankerkönig, only with a token from `takeToken()` (1 call/min app-wide). Parking: browser → `/api/parking` → Supabase `tanken_parking_places` + MobiData BW ParkAPI (no key, no token). Amenities: browser → `/api/amenities` → Supabase `tanken_station_amenities` (no upstream).
 
 ## Frontend (`src/`)
 
@@ -61,7 +61,9 @@ Every `.ts` file directly in `api/` is a serverless function, and the Hobby plan
 
 ## Supabase (`supabase/migrations/`, applied by hand)
 
-0001 `events` · 0002 admin RPCs (`admin_overview/daily/top_content/geo/devices/features/hours/retention/funnel`, `is_admin`) · 0003 purge cron · 0004 minimum level · 0005 `upstream_calls` + `admin_upstream` · 0006 `rate_limits` + `rate_hit` · 0007 `push_subs` + push cron · 0008 `upstream_gate` + `take_upstream` · 0009 `app_errors` + `admin_errors` · 0010 `station_amenities` · 0011 hours-backfill cron + `admin_top_content` address · 0012 `admin_upstream` short windows · 0013 `parking_places`, `parking_import`, `parking_near`. Also `fuel_cache` (keys `a_<lat>_<lng>` areas, `s_<id>` stations).
+All tables start with `tanken_` (0001 to 0013 create them without it, 0014 renames them, 0015 drops the old names; 0014/0015 state: see the file headers).
+
+0001 `tanken_events`, `tanken_admins` · 0002 admin RPCs (`admin_overview/daily/top_content/geo/devices/features/hours/retention/funnel`, `is_admin`) · 0003 purge cron · 0004 minimum level · 0005 `tanken_upstream_calls` + `admin_upstream` · 0006 `tanken_rate_limits` + `rate_hit` · 0007 `tanken_push_subs` + push cron · 0008 `tanken_upstream_gate` + `take_upstream` · 0009 `tanken_app_errors` + `admin_errors` · 0010 `tanken_station_amenities` · 0011 hours-backfill cron + `admin_top_content` address · 0012 `admin_upstream` short windows · 0013 `tanken_parking_places`, `tanken_parking_import`, `parking_near` · 0014 `tanken_` prefix · 0015 drop old names. Also `tanken_fuel_cache` (keys `a_<lat>_<lng>` areas, `s_<id>` stations).
 Cron jobs: `tanken-push-check` (1 min), `tanken-hours-backfill` (5 min), purges (nightly, rate limits 15 min).
 
 ## Device storage (localStorage)

@@ -79,10 +79,10 @@ svg text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:currentC
 <rect class="zone" x="930" y="250" width="290" height="620" rx="6"/>
 <text class="z" x="944" y="270" text-anchor="start">SUPABASE · Postgres (EU)</text>
 <rect class="box" x="950" y="285" width="250" height="48" rx="4"/>
-<text class="t" x="960" y="304">station_amenities</text>
-<text class="s" x="960" y="321">OSM shops per station (+ amenities_meta)</text>
+<text class="t" x="960" y="304">tanken_station_amenities</text>
+<text class="s" x="960" y="321">OSM shops per station (+ …_amenities_meta)</text>
 <rect class="box" x="950" y="343" width="250" height="48" rx="4"/>
-<text class="t" x="960" y="362">fuel_cache</text>
+<text class="t" x="960" y="362">tanken_fuel_cache</text>
 <text class="s" x="960" y="379">a_&lt;cell&gt; areas, s_&lt;id&gt; stations · 5 min fresh</text>
 <rect class="box" x="950" y="401" width="250" height="106" rx="4"/>
 <text class="t" x="960" y="420">pg_cron</text>
@@ -90,21 +90,21 @@ svg text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:currentC
 <text class="s" x="960" y="451">every 5 min → hours-backfill</text>
 <text class="s" x="960" y="465">(Bearer CRON_SECRET) · nightly purges</text>
 <rect class="box" x="950" y="517" width="250" height="48" rx="4"/>
-<text class="t" x="960" y="536">push_subs</text>
+<text class="t" x="960" y="536">tanken_push_subs</text>
 <text class="s" x="960" y="553">notification subscriptions</text>
 <rect class="box acc" x="950" y="575" width="250" height="106" rx="4"/>
 <text class="t" x="960" y="594">Tankerkönig budget + limits</text>
-<text class="s" x="960" y="611">upstream_gate (1 call / minute, all</text>
-<text class="s" x="960" y="625">functions) · upstream_calls (counts)</text>
-<text class="s" x="960" y="639">· rate_limits (per client, app-wide)</text>
+<text class="s" x="960" y="611">tanken_upstream_gate (1 call / minute,</text>
+<text class="s" x="960" y="625">all functions) · tanken_upstream_calls</text>
+<text class="s" x="960" y="639">(counts) · tanken_rate_limits (per client)</text>
 <rect class="box" x="950" y="691" width="250" height="48" rx="4"/>
-<text class="t" x="960" y="710">events</text>
+<text class="t" x="960" y="710">tanken_events</text>
 <text class="s" x="960" y="727">usage counts, deleted after 13 months</text>
 <rect class="box" x="950" y="749" width="250" height="48" rx="4"/>
-<text class="t" x="960" y="768">app_errors</text>
+<text class="t" x="960" y="768">tanken_app_errors</text>
 <text class="s" x="960" y="785">error log (no IDs, no typed text)</text>
 <rect class="box" x="950" y="807" width="250" height="48" rx="4"/>
-<text class="t" x="960" y="826">admin_* functions · admins</text>
+<text class="t" x="960" y="826">admin_* functions · tanken_admins</text>
 <text class="s" x="960" y="843">dashboard reads, login-gated</text>
 <polyline class="dash" points="1075,235 1075,285" fill="none" marker-end="url(#a)"/>
 <polyline class="ln" points="890,309 950,309" fill="none" marker-end="url(#a)"/>

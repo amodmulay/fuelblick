@@ -31,17 +31,17 @@ async function run(req: Request): Promise<Response> {
   const now = Date.now();
 
   // Quiet moments only: a recent real call means users (or push-check) are using the budget.
-  const recent = (await sb(`upstream_calls?ts=gte.${new Date(now - IDLE_S * 1000).toISOString()}&select=id&limit=1`)) as unknown[];
+  const recent = (await sb(`tanken_upstream_calls?ts=gte.${new Date(now - IDLE_S * 1000).toISOString()}&select=id&limit=1`)) as unknown[];
   if (recent.length) return json({ skipped: 'busy' });
 
   // Stations of the most recently refreshed area lists, in list order (nearest the cell centre first).
-  const areas = (await sb(`fuel_cache?key=like.a_*&select=body&order=fetched_at.desc&limit=${AREAS}`)) as { body: any[] }[];
+  const areas = (await sb(`tanken_fuel_cache?key=like.a_*&select=body&order=fetched_at.desc&limit=${AREAS}`)) as { body: any[] }[];
   const ids = [...new Set(areas.flatMap((a) => (Array.isArray(a.body) ? a.body.map((s) => String(s.id)) : [])))].slice(0, MAX_IDS);
 
   let target: string | null = null;
   for (let i = 0; i < ids.length && !target; i += CHUNK) {
     const part = ids.slice(i, i + CHUNK);
-    const rows = (await sb(`fuel_cache?key=in.(${part.map((id) => `s_${id}`).join(',')})&select=key,meta_at:body->>meta_at`)) as { key: string; meta_at: string | null }[];
+    const rows = (await sb(`tanken_fuel_cache?key=in.(${part.map((id) => `s_${id}`).join(',')})&select=key,meta_at:body->>meta_at`)) as { key: string; meta_at: string | null }[];
     target = nextStale(part, new Map(rows.map((r) => [r.key.slice(2), r.meta_at])), now);
   }
   if (!target) return json({ done: true, checked: ids.length });
@@ -52,7 +52,7 @@ async function run(req: Request): Promise<Response> {
   await logCall('detail', !!j?.ok);
   if (!j?.ok) return json({ ok: false });
   // wanted_at stays at the epoch so this row doesn't join the prices.php batches meant for stations users asked for.
-  await sb('fuel_cache', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+  await sb('tanken_fuel_cache', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
     body: JSON.stringify([{ key: `s_${target}`, body: { ...station(j.station, at), meta_at: at }, fetched_at: at, wanted_at: '1970-01-01T00:00:00Z' }]) });
   return json({ ok: true });
 }

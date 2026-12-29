@@ -15,8 +15,8 @@ function stub(answers: { rows?: unknown; meta?: unknown; status?: number }) {
   vi.stubGlobal('fetch', vi.fn(async (u: string) => {
     calls.push(String(u));
     if (answers.status) return new Response('{}', { status: answers.status });
-    if (String(u).includes('station_amenities')) return new Response(JSON.stringify(answers.rows ?? ROWS));
-    if (String(u).includes('amenities_meta')) return new Response(JSON.stringify(answers.meta ?? META));
+    if (String(u).includes('tanken_station_amenities')) return new Response(JSON.stringify(answers.rows ?? ROWS));
+    if (String(u).includes('tanken_amenities_meta')) return new Response(JSON.stringify(answers.meta ?? META));
     return new Response('null', { status: 200 });
   }));
   return calls;
@@ -82,7 +82,7 @@ describe('/api/amenities', () => {
     const r = await GET(req('lat=48.15&lng=11.55'));
     expect(await r.json()).toEqual({ anchors: [] });
     expect(r.headers.get('CDN-Cache-Control')).toBe('no-store');
-    expect(calls.some((u) => u.includes('station_amenities'))).toBe(false);
+    expect(calls.some((u) => u.includes('tanken_station_amenities'))).toBe(false);
   });
 
   it('only ever calls the configured Supabase host', async () => {

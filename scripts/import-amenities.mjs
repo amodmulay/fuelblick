@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds SQL files for station_amenities from a GeoJSON-seq extract (see scripts/amenities-extract.sh, docs/amenities.md).
+// Builds SQL files for tanken_station_amenities from a GeoJSON-seq extract (see scripts/amenities-extract.sh, docs/amenities.md).
 // Usage: node scripts/import-amenities.mjs <in.geojsonseq> <outDir> [importId]   (importId defaults to today, YYYYMMDD)
 // Streams the input twice (fuel stations first, then amenities), so memory stays at the size of the filtered lists.
 import { createReadStream } from 'node:fs';
