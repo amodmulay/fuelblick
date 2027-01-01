@@ -10,7 +10,7 @@ export default function Privacy() {
       <p><a href="/">← Back to Tanken</a></p>
 
       <h2>1. Controller</h2>
-      <p>{o.name}, {o.street}, {o.city}, {o.country}. E-mail: <a href={`mailto:${o.email}`}>{o.email}</a>. See also the <a href="/impressum">Impressum</a>.</p>
+      <p>{o.business}, {o.name}, {o.street}, {o.city}, {o.country}. E-mail: <a href={`mailto:${o.email}`}>{o.email}</a>. See also the <a href="/impressum">Impressum</a>.</p>
 
       <h2>2. What stays on your device</h2>
       <p>Your settings (location, fuel type, preferred station, theme, stats level), the last prices and your price history are stored
