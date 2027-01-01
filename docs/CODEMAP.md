@@ -47,7 +47,7 @@ Every `.ts` file directly in `api/` is a serverless function, and the Hobby plan
 | `push.ts` | Subscribe/unsubscribe push (no upstream) |
 | `amenities.ts` | `/api/amenities` from Supabase |
 | `parking.ts` | `/api/parking` car parks: `parking_near` RPC + live free spaces, per-client and app-wide limits, CDN 5 min |
-| `suggest.ts` | `/api/suggest?q=` address suggestions from LocationIQ (key `LOCATIONIQ_API_KEY`), per-client + app-wide limits, 1 h CDN cache |
+| `suggest.ts` | `/api/suggest?q=` address suggestions from LocationIQ (key `LOCATIONIQ_API_KEY`), per-client + app-wide limits (50/min, 1 per clock second), 1 h CDN cache |
 | `track.ts` | Analytics ingest (`_lib/ingest.ts`: `EVENT_NAMES`, `MIN_EVENTS`, `COUNT_ONLY`, `handleTrack`) |
 | `log-error.ts` | Client error reports (`AREAS` must match `ErrorArea`) |
 | `_lib/upstream.ts` | `takeToken()` (global 1/min), `logCall()` |

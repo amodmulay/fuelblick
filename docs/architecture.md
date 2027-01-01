@@ -14,6 +14,9 @@ subscriptions, the error log, station amenities and the analytics events.
 `/api/parking` joins OSM car parks from `tanken_parking_places` with live free spaces from MobiData BW (`docs/parking.md`). It never calls
 Tankerkönig. Limits: 0.05° grid, 5 min CDN cache (1 min when one half failed), 30 upstream calls/min app-wide, 30 requests/5 min per client.
 
+`/api/suggest` asks LocationIQ for address suggestions (free plan: 2 requests/s, 60/min, 5000/day). Limits: 60 requests/5 min per client,
+50/min app-wide, one call per clock second app-wide (waits up to about 1 s, then answers 429 and the browser uses Photon), 1 h CDN cache.
+
 ![Overview](architecture.svg)
 
 ## 1. Overview

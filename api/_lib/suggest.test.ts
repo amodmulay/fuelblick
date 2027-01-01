@@ -37,5 +37,24 @@ describe('/api/suggest', () => {
     expect((await ask('lochhausener')).status).toBe(502);
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toMatch(/secret-key|lochhausener/);
   });
+  it('waits for a free second, and gives up without calling LocationIQ when none comes', async () => {
+    const seconds = (answers: number[]) => vi.stubGlobal('fetch', vi.fn(async (u: string, o?: RequestInit) => {
+      urls.push(String(u));
+      if (!String(u).includes('rpc/rate_hit')) return new Response(JSON.stringify([hit]));
+      return new Response(String(String(o?.body).includes('suggest-sec') ? answers.shift() ?? 1 : 0));
+    }));
+    seconds([1, 0]);
+    expect((await ask('lochhausener')).status).toBe(200);
+    urls.length = 0;
+    seconds([1, 1, 1]);
+    const r = await ask('lochhausener');
+    expect([r.status, r.headers.get('Retry-After')]).toEqual([429, '1']);
+    expect(urls.some((u) => u.includes('locationiq'))).toBe(false);
+  });
+  it('logs which LocationIQ limit was hit', async () => {
+    mock(0, () => new Response('{"error":"Rate Limited Second"}', { status: 429 }));
+    expect((await ask('lochhausener')).status).toBe(502);
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).toContain('LocationIQ HTTP 429 (Rate Limited Second)');
+  });
   it('label falls back to the name', () => { expect(label({ lat: '1', lon: '2', display_name: 'Berlin, Deutschland' })).toBe('Berlin, Deutschland'); });
 });
