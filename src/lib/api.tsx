@@ -205,7 +205,7 @@ export function useSuggestions(q: string) {
     const t = q.trim();
     if (t.length < 3) { setS((o) => ({ ...o, items: [], failed: false })); return; }
     const ac = new AbortController();
-    const id = setTimeout(() => { suggest(t, ac.signal).then((r) => setS({ ...r, failed: false })).catch(() => { if (!ac.signal.aborted) setS((o) => ({ ...o, items: [], failed: true })); }); }, 300);
+    const id = setTimeout(() => { suggest(t, ac.signal).then((r) => setS({ ...r, failed: false })).catch(() => { if (!ac.signal.aborted) setS((o) => ({ ...o, items: [], failed: true })); }); }, 500);
     return () => { clearTimeout(id); ac.abort(); };
   }, [q]);
   return s;
