@@ -1,10 +1,9 @@
 // Operator details for the Impressum (§ 5 DDG) and the privacy policy (Art. 13 GDPR). Single source of truth.
-// TODO(owner): replace every <...> placeholder before deploying. A postal address that can receive legal service is required.
 export const OPERATOR = {
-  name: '<Full name>',
-  street: '<Street and number>',
-  city: '<Postcode City>',
+  name: 'Amod Mulay',
+  street: 'Pippinger Str. 105',
+  city: '81247 München',
   country: 'Germany',
-  email: '<contact email>',
+  email: 'admin@amodmulay.com',
 };
-export const LEGAL_UPDATED = '27 December 2026';
+export const LEGAL_UPDATED = '1 January 2027';
