@@ -86,6 +86,7 @@ Cron jobs: `tanken-push-check` (1 min), `tanken-hours-backfill` (5 min), purges 
 | A new error area | `lib/errlog.ts` `ErrorArea` + `api/log-error.ts` `AREAS` |
 | Colours/spacing | `styles/theme.css` |
 | Legal/attribution text | `pages/About.tsx`, `Privacy.tsx`, `lib/legal.ts` |
+| Crawling: robots, sitemap (public pages only) | `public/robots.txt`, `public/sitemap.xml` |
 | Parking screen, filter, live sources | `components/Parking.tsx`, `lib/parking.ts`, `api/_lib/parking.ts`, `scripts/lib/osm-parking.mjs`, `docs/parking.md` |
 | Amenities data | `docs/workflows/amenities-refresh.md`, `scripts/` |
 
